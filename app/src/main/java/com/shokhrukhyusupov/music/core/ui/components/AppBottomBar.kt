@@ -11,13 +11,9 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.currentBackStackEntryAsState
 import com.shokhrukhyusupov.music.R
 import com.shokhrukhyusupov.music.core.navigation.AppRoute
 
@@ -27,60 +23,61 @@ sealed class BottomNavItem(
     @param:StringRes val titleRes: Int
 ) {
     data object Home : BottomNavItem(
-        AppRoute.Main.Home, Icons.Default.Home, R.string.home
+        route = AppRoute.Main.Home,
+        icon = Icons.Default.Home,
+        titleRes = R.string.home
     )
 
     data object Search : BottomNavItem(
-        AppRoute.Main.Search, Icons.Default.Search, R.string.search
+        route = AppRoute.Main.Search,
+        icon = Icons.Default.Search,
+        titleRes = R.string.search
     )
 
-    data object Library :
-        BottomNavItem(
-            AppRoute.Main.Library, Icons.Default.LibraryMusic, R.string.library
-        )
+    data object Library : BottomNavItem(
+        route = AppRoute.Main.Library,
+        icon = Icons.Default.LibraryMusic,
+        titleRes = R.string.library
+    )
 
     data object Premium : BottomNavItem(
-        AppRoute.Main.Premium, Icons.Default.Diamond, R.string.premium
+        route = AppRoute.Main.Premium,
+        icon = Icons.Default.Diamond,
+        titleRes = R.string.premium
     )
+
+    companion object {
+        val items = listOf(
+            Home,
+            Search,
+            Library,
+            Premium
+        )
+    }
 }
 
 @Composable
-fun AppBottomBar(navController: NavHostController) {
-    val items = listOf(
-        BottomNavItem.Home,
-        BottomNavItem.Search,
-        BottomNavItem.Library,
-        BottomNavItem.Premium
-    )
-
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = navBackStackEntry?.destination
-
-    NavigationBar {
+fun AppBottomBar(
+    selectedRoute: AppRoute.Main?,
+    onItemClick: (BottomNavItem) -> Unit,
+    modifier: Modifier = Modifier,
+    items: List<BottomNavItem> = BottomNavItem.items
+) {
+    NavigationBar(modifier = modifier) {
         items.forEach { item ->
-            val selected = currentDestination?.hierarchy?.any {
-                it.hasRoute(item.route::class)
-            } == true
+            val selected = selectedRoute == item.route
 
             NavigationBarItem(
                 selected = selected,
-                onClick = {
-                    navController.navigate(item.route) {
-                        popUpTo(navController.graph.startDestinationId) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
+                onClick = { onItemClick(item) },
                 icon = {
                     Icon(
                         imageVector = item.icon,
-                        contentDescription = stringResource(id = item.titleRes)
+                        contentDescription = stringResource(item.titleRes)
                     )
                 },
                 label = {
-                    Text(text = stringResource(id = item.titleRes))
+                    Text(stringResource(item.titleRes))
                 }
             )
         }

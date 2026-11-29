@@ -1,0 +1,35 @@
+package com.shokhrukhyusupov.music.core.navigation
+
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import com.shokhrukhyusupov.music.presentation.home.HomeRoute
+import com.shokhrukhyusupov.music.presentation.home.LibraryRoute
+import com.shokhrukhyusupov.music.presentation.premium.PremiumRoute
+import com.shokhrukhyusupov.music.presentation.search.SearchRoute
+import com.shokhrukhyusupov.music.presentation.settings.SettingsRoute
+
+fun NavGraphBuilder.mainGraph(
+    onOpenDrawer: () -> Unit,
+) {
+    composable<AppRoute.Main.Home> {
+        HomeRoute(
+            onOpenDrawer = onOpenDrawer
+        )
+    }
+
+    composable<AppRoute.Main.Search> {
+        SearchRoute()
+    }
+
+    composable<AppRoute.Main.Library> {
+        LibraryRoute()
+    }
+
+    composable<AppRoute.Main.Premium> {
+        PremiumRoute()
+    }
+
+    composable<AppRoute.Main.Settings> {
+        SettingsRoute()
+    }
+}
