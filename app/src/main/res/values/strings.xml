@@ -15,6 +15,7 @@
     <string name="search">Search</string>
     <string name="library">Library</string>
     <string name="premium">Premium</string>
+    <string name="settings">Settings</string>
     <string name="settings_logout_title">Log Out</string>
     <string name="settings_logout_subtitle">End the session on this device</string>
     <string name="settings_title">Settings</string>

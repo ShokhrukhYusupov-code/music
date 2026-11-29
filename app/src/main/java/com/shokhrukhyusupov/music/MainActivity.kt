@@ -8,11 +8,12 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shokhrukhyusupov.music.domain.managers.SessionState
 import com.shokhrukhyusupov.music.presentation.main.MainViewModel
 import com.shokhrukhyusupov.music.core.navigation.AppNavHost
@@ -35,7 +36,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             AppTheme {
-                val sessionState by viewModel.sessionState.collectAsState()
+                val sessionState by viewModel.sessionState.collectAsStateWithLifecycle()
 
                 when (sessionState) {
                     is SessionState.Loading -> {
@@ -46,11 +47,17 @@ class MainActivity : ComponentActivity() {
                             CircularProgressIndicator()
                         }
                     }
-                    is SessionState.Authenticated -> {
-                        AppNavHost(startDestination = AppRoute.Main.Home)
-                    }
+
+                    is SessionState.Authenticated,
                     is SessionState.Unauthenticated -> {
-                        AppNavHost(startDestination = AppRoute.Login)
+                        val startDestination = if (sessionState is SessionState.Authenticated) {
+                            AppRoute.Main.Shell
+                        } else {
+                            AppRoute.Login
+                        }
+                        key(startDestination) {
+                            AppNavHost(startDestination = startDestination)
+                        }
                     }
                 }
             }
