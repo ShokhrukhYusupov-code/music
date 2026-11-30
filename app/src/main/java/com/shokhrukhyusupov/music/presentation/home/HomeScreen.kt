@@ -1,71 +1,67 @@
 package com.shokhrukhyusupov.music.presentation.home
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-
-data class Track(val id: String, val title: String, val artist: String)
+import com.shokhrukhyusupov.music.core.ui.component.TrackRow
+import com.shokhrukhyusupov.music.domain.model.Track
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen() {
-    val recentTracks = listOf(
-        Track("1", "Blinding Lights", "The Weeknd"),
-        Track("2", "Starboy", "The Weeknd ft. Daft Punk"),
-        Track("3", "Save Your Tears", "The Weeknd"),
-        Track("4", "Midnight City", "M83"),
-        Track("5", "Resonance", "HOME")
-    )
-    Column(
-        modifier = Modifier.fillMaxSize()
-    ) {
-        TopAppBar(
-            title = { Text(text = "Главная") },
-        )
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            item {
-                Text(
-                    text = "Недавно прослушанное",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-            }
-
-            items(recentTracks, key = { it.id }) { track ->
-                Card(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-                        Text(
-                            text = track.title,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                        Text(
-                            text = track.artist,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+fun HomeScreen(
+    tracks: List<Track>,
+    onTrackClick: (Track) -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenDrawer: () -> Unit = {},
+    currentTrackId: String? = null,
+    isPlaying: Boolean = false,
+) {
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text(text = "Главная") },
+                navigationIcon = {
+                    IconButton(onClick = onOpenDrawer) {
+                        Icon(
+                            imageVector = Icons.Rounded.Menu,
+                            contentDescription = "Открыть меню",
                         )
                     }
+                },
+            )
+        }
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier.padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(items = tracks, key = { it.id }) { track ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    TrackRow(
+                        track = track,
+                        onTrackClick = onTrackClick,
+                        isPlaying = isPlaying && track.id == currentTrackId,
+                    )
                 }
             }
         }

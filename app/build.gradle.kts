@@ -57,6 +57,7 @@ dependencies {
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.core.splashscreen)
+    implementation(libs.coil.compose)
 
     testImplementation(libs.junit)
 

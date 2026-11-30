@@ -1,7 +1,7 @@
 package com.shokhrukhyusupov.music.core.di
 
-import com.shokhrukhyusupov.music.data.local.SecureStorageImpl
-import com.shokhrukhyusupov.music.domain.repositories.SecureStorage
+import com.shokhrukhyusupov.music.data.storage.SecureStorageImpl
+import com.shokhrukhyusupov.music.domain.repository.SecureStorage
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
