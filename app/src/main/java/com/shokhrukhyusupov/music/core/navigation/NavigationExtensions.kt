@@ -4,7 +4,7 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
-import com.shokhrukhyusupov.music.core.ui.components.BottomNavItem
+import com.shokhrukhyusupov.music.core.ui.component.BottomNavItem
 
 private val drawerRoutes = listOf(
     AppRoute.Main.Settings::class

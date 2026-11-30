@@ -1,6 +1,6 @@
 package com.shokhrukhyusupov.music.domain.managers
 
-import com.shokhrukhyusupov.music.domain.repositories.SecureStorage
+import com.shokhrukhyusupov.music.domain.repository.SecureStorage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

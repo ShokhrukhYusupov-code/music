@@ -1,9 +1,22 @@
 package com.shokhrukhyusupov.music.presentation.home
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun HomeRoute(onOpenDrawer: () -> Unit) {
+fun HomeRoute(
+    onOpenDrawer: () -> Unit,
+    viewModel: HomeViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    HomeScreen()
+    HomeScreen(
+        tracks = uiState.tracks,
+        onTrackClick = viewModel::onTrackClick,
+        onOpenDrawer = onOpenDrawer,
+        currentTrackId = uiState.currentTrackId,
+        isPlaying = uiState.isPlaying,
+    )
 }

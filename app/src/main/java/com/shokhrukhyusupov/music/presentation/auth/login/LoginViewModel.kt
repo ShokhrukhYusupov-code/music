@@ -3,7 +3,7 @@ package com.shokhrukhyusupov.music.presentation.auth.login
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shokhrukhyusupov.music.R
-import com.shokhrukhyusupov.music.domain.repositories.AuthRepository
+import com.shokhrukhyusupov.music.domain.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow

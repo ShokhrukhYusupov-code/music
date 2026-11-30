@@ -29,7 +29,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.shokhrukhyusupov.music.R
 import com.shokhrukhyusupov.music.core.ui.theme.button
-import com.shokhrukhyusupov.music.core.ui.components.phoneNumberField.PhoneNumberTextField
+import com.shokhrukhyusupov.music.core.ui.component.phoneNumberField.PhoneNumberTextField
 import com.shokhrukhyusupov.music.core.ui.theme.dimensions
 
 @Composable
