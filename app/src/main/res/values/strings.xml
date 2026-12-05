@@ -9,18 +9,60 @@
     <string name="enter_password">Enter password</string>
     <string name="error_phone_required">Enter phone number</string>
     <string name="error_password_required">Enter password</string>
-    <string name="error_password_short">The password must contain fewer than 6 characters.</string>
+    <string name="error_password_short">The password must contain at least 6 characters.</string>
     <string name="auth_error">Authorization error</string>
     <string name="home">Home</string>
     <string name="search">Search</string>
     <string name="library">Library</string>
     <string name="premium">Premium</string>
     <string name="settings">Settings</string>
-    <string name="settings_logout_title">Log Out</string>
-    <string name="settings_logout_subtitle">End the session on this device</string>
-    <string name="settings_screen_title">Settings</string>
-    <string name="settings_version_support_title">About and support</string>
-    <string name="settings_version_privacy_subtitle">%1$s • Privacy Policy</string>
     <string name="main_screen_title">Main</string>
     <string name="app_drawer_content_description">Open menu</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_screen_title">Settings</string>
+
+    <string name="settings_account_title">Account</string>
+    <string name="settings_premium_title">Premium subscription</string>
+    <string name="settings_premium_subtitle">Active until %1$s</string>
+
+    <string name="settings_theme_title">Appearance</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+
+    <string name="settings_language_title">App language</string>
+    <string name="settings_language_system">System</string>
+    <string name="settings_language_russian">Русский</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_uzbek">O‘zbekcha</string>
+
+    <string name="settings_audio_quality_title">Audio quality</string>
+    <string name="settings_audio_quality_subtitle">High (Hi-Fi) • Wi-Fi and cellular</string>
+    <string name="settings_equalizer_title">Equalizer and effects</string>
+    <string name="settings_equalizer_subtitle">Preview • Frequency adjustment</string>
+    <string name="settings_playback_title">Playback settings</string>
+    <string name="settings_playback_subtitle">Crossfade • Autoplay</string>
+
+    <string name="settings_downloads_title">Downloads and offline</string>
+    <string name="settings_downloads_subtitle">Download quality • Download folder</string>
+    <string name="settings_storage_title">Storage usage</string>
+    <string name="settings_storage_subtitle">Used %1$s of \%2$s</string>
+    <string name="settings_clear_cache_title">Clear cache</string>
+    <string name="settings_clear_cache_subtitle">Free up %1$s of temporary files</string>
+
+    <string name="settings_privacy_title">Privacy</string>
+    <string name="settings_privacy_subtitle">Public playlists • Listening history</string>
+    <string name="settings_sessions_title">Devices and sessions</string>
+    <string name="settings_sessions_subtitle">Active sessions: %1$d</string>
+    <string name="settings_notifications_title">Notifications</string>
+    <string name="settings_notifications_subtitle">Push notifications • Newsletters</string>
+
+    <string name="settings_connected_devices_title">Connected devices</string>
+    <string name="settings_connected_devices_subtitle">Google Maps • Car audio • Speakers</string>
+
+    <string name="settings_version_support_title">About and support</string>
+    <string name="settings_version_privacy_subtitle">%1$s • Privacy Policy</string>
+    <string name="settings_logout_title">Log Out</string>
+    <string name="settings_logout_subtitle">End the session on this device</string>
 </resources>

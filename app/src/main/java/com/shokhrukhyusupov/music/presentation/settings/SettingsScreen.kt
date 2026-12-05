@@ -42,7 +42,6 @@ import com.shokhrukhyusupov.music.core.ui.theme.dimensions
 import com.shokhrukhyusupov.music.domain.model.AppLanguage
 import com.shokhrukhyusupov.music.domain.model.AppSettings
 import com.shokhrukhyusupov.music.domain.model.AppTheme
-import com.shokhrukhyusupov.music.presentation.settings.LanguageSelectionDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,13 +84,13 @@ fun SettingsScreen(
         )
     }
 
-
     AppScaffold(
         topBar = {
             TopAppBar(
                 title = { Text(text = stringResource(R.string.settings_screen_title)) }
             )
-        }) { innerPadding ->
+        }
+    ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.padding(innerPadding),
             contentPadding = PaddingValues(MaterialTheme.dimensions.screenPadding),
@@ -101,15 +100,15 @@ fun SettingsScreen(
                 SettingsSection {
                     SettingsItem(
                         icon = Icons.Outlined.AccountCircle,
-                        title = "Аккаунт",
+                        title = stringResource(R.string.settings_account_title),
                         subtitle = "shokhrukh@gmail.com",
                         onClick = {}
                     )
                     SettingsDivider()
                     SettingsItem(
                         icon = Icons.Outlined.Verified,
-                        title = "Премиум подписка",
-                        subtitle = "Активна до 12.12.2026",
+                        title = stringResource(R.string.settings_premium_title),
+                        subtitle = stringResource(R.string.settings_premium_subtitle, "12.12.2026"),
                         onClick = {}
                     )
                 }
@@ -119,12 +118,14 @@ fun SettingsScreen(
                 SettingsSection {
                     SettingsItem(
                         icon = Icons.Outlined.Brush,
-                        title = "Тема оформления",
-                        subtitle = when (state.settings.theme) {
-                            AppTheme.SYSTEM -> "Системная"
-                            AppTheme.LIGHT -> "Светлая"
-                            AppTheme.DARK -> "Тёмная"
-                        },
+                        title = stringResource(R.string.settings_theme_title),
+                        subtitle = stringResource(
+                            when (state.settings.theme) {
+                                AppTheme.SYSTEM -> R.string.settings_theme_system
+                                AppTheme.LIGHT -> R.string.settings_theme_light
+                                AppTheme.DARK -> R.string.settings_theme_dark
+                            }
+                        ),
                         onClick = { showThemeDialog = true }
                     )
 
@@ -132,13 +133,15 @@ fun SettingsScreen(
 
                     SettingsItem(
                         icon = Icons.Outlined.Language,
-                        title = "Язык приложения",
-                        subtitle = when (state.settings.language) {
-                            AppLanguage.SYSTEM -> "Системный"
-                            AppLanguage.RUSSIAN -> "Русский"
-                            AppLanguage.ENGLISH -> "English"
-                            AppLanguage.UZBEK -> "O‘zbekcha"
-                        },
+                        title = stringResource(R.string.settings_language_title),
+                        subtitle = stringResource(
+                            when (state.settings.language) {
+                                AppLanguage.SYSTEM -> R.string.settings_language_system
+                                AppLanguage.RUSSIAN -> R.string.settings_language_russian
+                                AppLanguage.ENGLISH -> R.string.settings_language_english
+                                AppLanguage.UZBEK -> R.string.settings_language_uzbek
+                            }
+                        ),
                         onClick = { showLanguageDialog = true }
                     )
                 }
@@ -148,22 +151,22 @@ fun SettingsScreen(
                 SettingsSection {
                     SettingsItem(
                         icon = Icons.Outlined.MusicNote,
-                        title = "Качество аудио",
-                        subtitle = "Высокое (Hi-Fi) • Wi-Fi и сотовая связь",
+                        title = stringResource(R.string.settings_audio_quality_title),
+                        subtitle = stringResource(R.string.settings_audio_quality_subtitle),
                         onClick = {}
                     )
                     SettingsDivider()
                     SettingsItem(
                         icon = Icons.AutoMirrored.Outlined.VolumeUp,
-                        title = "Эквалайзер и эффекты",
-                        subtitle = "Превью • Настройка частот",
+                        title = stringResource(R.string.settings_equalizer_title),
+                        subtitle = stringResource(R.string.settings_equalizer_subtitle),
                         onClick = {}
                     )
                     SettingsDivider()
                     SettingsItem(
                         icon = Icons.Outlined.Equalizer,
-                        title = "Параметры треков",
-                        subtitle = "Плавный переход (Crossfade) • Автозапуск",
+                        title = stringResource(R.string.settings_playback_title),
+                        subtitle = stringResource(R.string.settings_playback_subtitle),
                         onClick = {}
                     )
                 }
@@ -173,22 +176,22 @@ fun SettingsScreen(
                 SettingsSection {
                     SettingsItem(
                         icon = Icons.Outlined.CloudDownload,
-                        title = "Загрузки и офлайн",
-                        subtitle = "Качество скачивания • Папка загрузки",
+                        title = stringResource(R.string.settings_downloads_title),
+                        subtitle = stringResource(R.string.settings_downloads_subtitle),
                         onClick = {}
                     )
                     SettingsDivider()
                     SettingsItem(
                         icon = Icons.Outlined.Storage,
-                        title = "Использование памяти",
-                        subtitle = "Занято 4.2 ГБ из 64 ГБ",
+                        title = stringResource(R.string.settings_storage_title),
+                        subtitle = stringResource(R.string.settings_storage_subtitle, "4.2 GB", "64 GB"),
                         onClick = {}
                     )
                     SettingsDivider()
                     SettingsItem(
                         icon = Icons.Outlined.Delete,
-                        title = "Очистить кэш",
-                        subtitle = "Освободить 1.1 ГБ временных файлов",
+                        title = stringResource(R.string.settings_clear_cache_title),
+                        subtitle = stringResource(R.string.settings_clear_cache_subtitle, "1.1 GB"),
                         onClick = {}
                     )
                 }
@@ -198,22 +201,22 @@ fun SettingsScreen(
                 SettingsSection {
                     SettingsItem(
                         icon = Icons.Outlined.LockPerson,
-                        title = "Конфиденциальность",
-                        subtitle = "Публичные плейлисты • История прослушивания",
+                        title = stringResource(R.string.settings_privacy_title),
+                        subtitle = stringResource(R.string.settings_privacy_subtitle),
                         onClick = {}
                     )
                     SettingsDivider()
                     SettingsItem(
                         icon = Icons.Outlined.Security,
-                        title = "Устройства и сессии",
-                        subtitle = "Активных сеансов: 3",
+                        title = stringResource(R.string.settings_sessions_title),
+                        subtitle = stringResource(R.string.settings_sessions_subtitle, 3),
                         onClick = {}
                     )
                     SettingsDivider()
                     SettingsItem(
                         icon = Icons.Outlined.NotificationsNone,
-                        title = "Уведомления",
-                        subtitle = "Push-уведомления • Рассылки",
+                        title = stringResource(R.string.settings_notifications_title),
+                        subtitle = stringResource(R.string.settings_notifications_subtitle),
                         onClick = {}
                     )
                 }
@@ -223,8 +226,8 @@ fun SettingsScreen(
                 SettingsSection {
                     SettingsItem(
                         icon = Icons.Default.Devices,
-                        title = "Подключенные устройства",
-                        subtitle = "Google Maps • Автомагнитола • Колонки",
+                        title = stringResource(R.string.settings_connected_devices_title),
+                        subtitle = stringResource(R.string.settings_connected_devices_subtitle),
                         onClick = {}
                     )
                 }
