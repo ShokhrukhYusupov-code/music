@@ -5,9 +5,11 @@ import com.shokhrukhyusupov.music.data.datasource.local.LocalSettingsDataSource
 import com.shokhrukhyusupov.music.data.repository.AuthRepositoryImpl
 import com.shokhrukhyusupov.music.data.repository.SettingsRepositoryImpl
 import com.shokhrukhyusupov.music.data.repository.TrackRepositoryImpl
+import com.shokhrukhyusupov.music.data.repository.UserRepositoryImpl
 import com.shokhrukhyusupov.music.domain.repository.AuthRepository
 import com.shokhrukhyusupov.music.domain.repository.SettingsRepository
 import com.shokhrukhyusupov.music.domain.repository.TrackRepository
+import com.shokhrukhyusupov.music.domain.repository.UserRepository
 
 import dagger.Binds
 import dagger.Module
@@ -24,6 +26,12 @@ abstract class RepositoryModule {
     abstract fun bindAuthRepository(
         impl: AuthRepositoryImpl
     ): AuthRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindUserRepository(
+        impl: UserRepositoryImpl
+    ): UserRepository
 
     @Binds
     @Singleton

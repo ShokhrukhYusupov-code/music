@@ -100,8 +100,9 @@ fun SettingsScreen(
                 SettingsSection {
                     SettingsItem(
                         icon = Icons.Outlined.AccountCircle,
-                        title = stringResource(R.string.settings_account_title),
-                        subtitle = "shokhrukh@gmail.com",
+                        title = state.account?.let { "${it.name} ${it.surname}" }
+                            ?: stringResource(R.string.account),
+                        subtitle = state.account?.phone.orEmpty(),
                         onClick = {}
                     )
                     SettingsDivider()

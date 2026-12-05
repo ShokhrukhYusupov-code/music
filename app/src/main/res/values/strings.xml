@@ -23,7 +23,7 @@
     <!-- Settings Screen -->
     <string name="settings_screen_title">Settings</string>
 
-    <string name="settings_account_title">Account</string>
+    <string name="account">Account</string>
     <string name="settings_premium_title">Premium subscription</string>
     <string name="settings_premium_subtitle">Active until %1$s</string>
 

@@ -1,8 +1,10 @@
 package com.shokhrukhyusupov.music.domain.repository
 
+import com.shokhrukhyusupov.music.domain.model.Account
 import com.shokhrukhyusupov.music.domain.model.User
+import kotlinx.coroutines.flow.Flow
 
 interface UserRepository {
-    suspend fun getUser(): Result<User>
-    suspend fun updateUser(user: User): Result<Unit>
+    val currentUser: Flow<User?>
+    val currentAccount: Flow<Account?>
 }

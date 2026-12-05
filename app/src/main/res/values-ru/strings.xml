@@ -23,7 +23,7 @@
     <!-- Settings Screen -->
     <string name="settings_screen_title">Настройки</string>
 
-    <string name="settings_account_title">Аккаунт</string>
+    <string name="account">Аккаунт</string>
     <string name="settings_premium_title">Премиум подписка</string>
     <string name="settings_premium_subtitle">Активна до %1$s</string>
 
