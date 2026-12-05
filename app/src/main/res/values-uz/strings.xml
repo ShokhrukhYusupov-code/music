@@ -18,6 +18,7 @@
     <string name="settings">Sozlamalar</string>
     <string name="main_screen_title">Asosiy</string>
     <string name="app_drawer_content_description">Menyuni ochish</string>
+    <string name="dialog_done">Tayyor</string>
 
     <!-- Settings Screen -->
     <string name="settings_screen_title">Sozlamalar</string>
