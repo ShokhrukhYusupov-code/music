@@ -1,8 +1,12 @@
 package com.shokhrukhyusupov.music.core.di
 
+import com.shokhrukhyusupov.music.data.datasource.local.DataStoreSettingsDataSource
+import com.shokhrukhyusupov.music.data.datasource.local.LocalSettingsDataSource
 import com.shokhrukhyusupov.music.data.repository.AuthRepositoryImpl
+import com.shokhrukhyusupov.music.data.repository.SettingsRepositoryImpl
 import com.shokhrukhyusupov.music.data.repository.TrackRepositoryImpl
 import com.shokhrukhyusupov.music.domain.repository.AuthRepository
+import com.shokhrukhyusupov.music.domain.repository.SettingsRepository
 import com.shokhrukhyusupov.music.domain.repository.TrackRepository
 
 import dagger.Binds
@@ -26,4 +30,16 @@ abstract class RepositoryModule {
     abstract fun bindTrackRepository(
         impl: TrackRepositoryImpl
     ): TrackRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSettingsDataSource(
+        implementation: DataStoreSettingsDataSource
+    ): LocalSettingsDataSource
+
+    @Binds
+    @Singleton
+    abstract fun bindSettingsRepository(
+        implementation: SettingsRepositoryImpl
+    ): SettingsRepository
 }
