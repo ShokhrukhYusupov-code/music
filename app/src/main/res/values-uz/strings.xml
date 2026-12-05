@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Musiqa</string>
+    <string name="app_name">Music</string>
     <string name="login">Kirish</string>
     <string name="phone_number">Telefon raqami</string>
     <string name="password">Parol</string>
@@ -10,17 +10,59 @@
     <string name="error_phone_required">Telefon raqamini kiriting</string>
     <string name="error_password_required">Parolni kiriting</string>
     <string name="error_password_short">Parol kamida 6 ta belgidan iborat bo‘lishi kerak.</string>
-    <string name="auth_error">Kirishda xatolik</string>
-    <string name="home">Bosh sahifa</string>
+    <string name="auth_error">Avtorizatsiya xatosi</string>
+    <string name="home">Asosiy</string>
     <string name="search">Qidiruv</string>
     <string name="library">Kutubxona</string>
     <string name="premium">Premium</string>
     <string name="settings">Sozlamalar</string>
-    <string name="settings_logout_title">Chiqish</string>
-    <string name="settings_logout_subtitle">Ushbu qurilmadagi seansni yakunlash</string>
+    <string name="main_screen_title">Asosiy</string>
+    <string name="app_drawer_content_description">Menyuni ochish</string>
+
+    <!-- Settings Screen -->
     <string name="settings_screen_title">Sozlamalar</string>
+
+    <string name="settings_account_title">Hisob</string>
+    <string name="settings_premium_title">Premium obuna</string>
+    <string name="settings_premium_subtitle">%1$s gacha faol</string>
+
+    <string name="settings_theme_title">Mavzu</string>
+    <string name="settings_theme_system">Tizimnikidek</string>
+    <string name="settings_theme_light">Yorug‘</string>
+    <string name="settings_theme_dark">Qorong‘i</string>
+
+    <string name="settings_language_title">Ilova tili</string>
+    <string name="settings_language_system">Tizim tili</string>
+    <string name="settings_language_russian">Русский</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_uzbek">O‘zbekcha</string>
+
+    <string name="settings_audio_quality_title">Audio sifati</string>
+    <string name="settings_audio_quality_subtitle">Yuqori (Hi-Fi) • Wi-Fi va mobil internet</string>
+    <string name="settings_equalizer_title">Ekvalayzer va effektlar</string>
+    <string name="settings_equalizer_subtitle">Oldindan tinglash • Chastotalarni sozlash</string>
+    <string name="settings_playback_title">Trek parametrlari</string>
+    <string name="settings_playback_subtitle">Silliq o‘tish (Crossfade) • Avtoijro</string>
+
+    <string name="settings_downloads_title">Yuklamalar va oflayn</string>
+    <string name="settings_downloads_subtitle">Yuklash sifati • Yuklash jildi</string>
+    <string name="settings_storage_title">Xotiradan foydalanish</string>
+    <string name="settings_storage_subtitle">%2$s dan %1$s band</string>
+    <string name="settings_clear_cache_title">Keshni tozalash</string>
+    <string name="settings_clear_cache_subtitle">%1$s vaqtinchalik fayllarni bo‘shatish</string>
+
+    <string name="settings_privacy_title">Maxfiylik</string>
+    <string name="settings_privacy_subtitle">Ommaviy pleylistlar • Tinglash tarixi</string>
+    <string name="settings_sessions_title">Qurilmalar va seanslar</string>
+    <string name="settings_sessions_subtitle">Faol seanslar: %1$d</string>
+    <string name="settings_notifications_title">Bildirishnomalar</string>
+    <string name="settings_notifications_subtitle">Push-bildirishnomalar • Xabarnomalar</string>
+
+    <string name="settings_connected_devices_title">Ulangan qurilmalar</string>
+    <string name="settings_connected_devices_subtitle">Google Maps • Avtomagnitola • Karnaylar</string>
+
     <string name="settings_version_support_title">Ilova haqida va yordam</string>
     <string name="settings_version_privacy_subtitle">%1$s • Maxfiylik siyosati</string>
-    <string name="main_screen_title">Bosh sahifa</string>
-    <string name="app_drawer_content_description">Menyuni ochish</string>
+    <string name="settings_logout_title">Chiqish</string>
+    <string name="settings_logout_subtitle">Ushbu qurilmada seansni yakunlash</string>
 </resources>

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Музыка</string>
+    <string name="app_name">Music</string>
     <string name="login">Вход</string>
     <string name="phone_number">Номер телефона</string>
     <string name="password">Пароль</string>
@@ -16,11 +16,53 @@
     <string name="library">Медиатека</string>
     <string name="premium">Премиум</string>
     <string name="settings">Настройки</string>
-    <string name="settings_logout_title">Выйти</string>
-    <string name="settings_logout_subtitle">Завершить сеанс на этом устройстве</string>
-    <string name="settings_screen_title">Настройки</string>
-    <string name="settings_version_support_title">О приложении и поддержка</string>
-    <string name="settings_version_privacy_subtitle">%1$s • Политика конфиденциальности</string>
     <string name="main_screen_title">Главная</string>
     <string name="app_drawer_content_description">Открыть меню</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_screen_title">Настройки</string>
+
+    <string name="settings_account_title">Аккаунт</string>
+    <string name="settings_premium_title">Премиум подписка</string>
+    <string name="settings_premium_subtitle">Активна до %1$s</string>
+
+    <string name="settings_theme_title">Тема оформления</string>
+    <string name="settings_theme_system">Системная</string>
+    <string name="settings_theme_light">Светлая</string>
+    <string name="settings_theme_dark">Тёмная</string>
+
+    <string name="settings_language_title">Язык приложения</string>
+    <string name="settings_language_system">Системный</string>
+    <string name="settings_language_russian">Русский</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_uzbek">O‘zbekcha</string>
+
+    <string name="settings_audio_quality_title">Качество аудио</string>
+    <string name="settings_audio_quality_subtitle">Высокое (Hi-Fi) • Wi-Fi и сотовая связь</string>
+    <string name="settings_equalizer_title">Эквалайзер и эффекты</string>
+    <string name="settings_equalizer_subtitle">Превью • Настройка частот</string>
+    <string name="settings_playback_title">Параметры треков</string>
+    <string name="settings_playback_subtitle">Плавный переход (Crossfade) • Автозапуск</string>
+
+    <string name="settings_downloads_title">Загрузки и офлайн</string>
+    <string name="settings_downloads_subtitle">Качество скачивания • Папка загрузки</string>
+    <string name="settings_storage_title">Использование памяти</string>
+    <string name="settings_storage_subtitle">Занято %1$s из %2$s</string>
+    <string name="settings_clear_cache_title">Очистить кэш</string>
+    <string name="settings_clear_cache_subtitle">Освободить %1$s временных файлов</string>
+
+    <string name="settings_privacy_title">Конфиденциальность</string>
+    <string name="settings_privacy_subtitle">Публичные плейлисты • История прослушивания</string>
+    <string name="settings_sessions_title">Устройства и сессии</string>
+    <string name="settings_sessions_subtitle">Активных сеансов: %1$d</string>
+    <string name="settings_notifications_title">Уведомления</string>
+    <string name="settings_notifications_subtitle">Push-уведомления • Рассылки</string>
+
+    <string name="settings_connected_devices_title">Подключенные устройства</string>
+    <string name="settings_connected_devices_subtitle">Google Maps • Автомагнитола • Колонки</string>
+
+    <string name="settings_version_support_title">О приложении и поддержка</string>
+    <string name="settings_version_privacy_subtitle">%1$s • Политика конфиденциальности</string>
+    <string name="settings_logout_title">Выйти</string>
+    <string name="settings_logout_subtitle">Завершить сеанс на этом устройстве</string>
 </resources>
