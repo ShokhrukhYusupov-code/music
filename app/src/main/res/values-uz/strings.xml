@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">Musiqa</string>
+    <string name="login">Kirish</string>
+    <string name="phone_number">Telefon raqami</string>
+    <string name="password">Parol</string>
+    <string name="sign_in">Kirish</string>
+    <string name="show_password">Parolni ko‘rsatish</string>
+    <string name="hide_password">Parolni yashirish</string>
+    <string name="enter_password">Parolni kiriting</string>
+    <string name="error_phone_required">Telefon raqamini kiriting</string>
+    <string name="error_password_required">Parolni kiriting</string>
+    <string name="error_password_short">Parol kamida 6 ta belgidan iborat bo‘lishi kerak.</string>
+    <string name="auth_error">Kirishda xatolik</string>
+    <string name="home">Bosh sahifa</string>
+    <string name="search">Qidiruv</string>
+    <string name="library">Kutubxona</string>
+    <string name="premium">Premium</string>
+    <string name="settings">Sozlamalar</string>
+    <string name="settings_logout_title">Chiqish</string>
+    <string name="settings_logout_subtitle">Ushbu qurilmadagi seansni yakunlash</string>
+    <string name="settings_screen_title">Sozlamalar</string>
+    <string name="settings_version_support_title">Ilova haqida va yordam</string>
+    <string name="settings_version_privacy_subtitle">%1$s • Maxfiylik siyosati</string>
+    <string name="main_screen_title">Bosh sahifa</string>
+    <string name="app_drawer_content_description">Menyuni ochish</string>
+</resources>

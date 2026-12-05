@@ -13,13 +13,15 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.shokhrukhyusupov.music.R
+import com.shokhrukhyusupov.music.core.ui.component.AppScaffold
 import com.shokhrukhyusupov.music.core.ui.component.TrackRow
+import com.shokhrukhyusupov.music.core.ui.theme.dimensions
 import com.shokhrukhyusupov.music.domain.model.Track
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -32,26 +34,24 @@ fun HomeScreen(
     currentTrackId: String? = null,
     isPlaying: Boolean = false,
 ) {
-    Scaffold(
-        modifier = modifier,
-        topBar = {
+    AppScaffold(
+        modifier = modifier, topBar = {
             TopAppBar(
-                title = { Text(text = "Главная") },
+                title = { Text(text = stringResource(R.string.main_screen_title)) },
                 navigationIcon = {
                     IconButton(onClick = onOpenDrawer) {
                         Icon(
                             imageVector = Icons.Rounded.Menu,
-                            contentDescription = "Открыть меню",
+                            contentDescription = stringResource(R.string.app_drawer_content_description),
                         )
                     }
                 },
             )
-        }
-    ) { innerPadding ->
+        }) { innerPadding ->
         LazyColumn(
             modifier = Modifier.padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(MaterialTheme.dimensions.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.dimensions.paddingSmall),
         ) {
             items(items = tracks, key = { it.id }) { track ->
                 Card(

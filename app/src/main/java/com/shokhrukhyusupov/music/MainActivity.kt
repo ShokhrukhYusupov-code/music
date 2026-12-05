@@ -1,5 +1,6 @@
 package com.shokhrukhyusupov.music
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -17,15 +18,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shokhrukhyusupov.music.core.locale.AppLanguageManager
 import com.shokhrukhyusupov.music.domain.managers.SessionState
 import com.shokhrukhyusupov.music.presentation.main.MainViewModel
 import com.shokhrukhyusupov.music.core.navigation.AppNavHost
 import com.shokhrukhyusupov.music.core.navigation.AppRoute
-import com.shokhrukhyusupov.music.core.ui.theme.AppTheme
+import com.shokhrukhyusupov.music.presentation.App
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        val savedLanguage = AppLanguageManager.readSavedLanguageSync(newBase)
+        super.attachBaseContext(AppLanguageManager.wrapContext(newBase, savedLanguage))
+    }
     private val viewModel: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,7 +54,7 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            AppTheme {
+            App {
                 val sessionState by viewModel.sessionState.collectAsStateWithLifecycle()
 
                 when (sessionState) {
@@ -63,11 +69,13 @@ class MainActivity : ComponentActivity() {
 
                     is SessionState.Authenticated,
                     is SessionState.Unauthenticated -> {
-                        val startDestination = if (sessionState is SessionState.Authenticated) {
-                            AppRoute.Main.Shell
-                        } else {
-                            AppRoute.Login
-                        }
+                        val startDestination =
+                            if (sessionState is SessionState.Authenticated) {
+                                AppRoute.Main.Shell
+                            } else {
+                                AppRoute.Login
+                            }
+
                         key(startDestination) {
                             AppNavHost(startDestination = startDestination)
                         }

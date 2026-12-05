@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">Музыка</string>
+    <string name="login">Вход</string>
+    <string name="phone_number">Номер телефона</string>
+    <string name="password">Пароль</string>
+    <string name="sign_in">Войти</string>
+    <string name="show_password">Показать пароль</string>
+    <string name="hide_password">Скрыть пароль</string>
+    <string name="enter_password">Введите пароль</string>
+    <string name="error_phone_required">Введите номер телефона</string>
+    <string name="error_password_required">Введите пароль</string>
+    <string name="error_password_short">Пароль должен содержать не менее 6 символов.</string>
+    <string name="auth_error">Ошибка авторизации</string>
+    <string name="home">Главная</string>
+    <string name="search">Поиск</string>
+    <string name="library">Медиатека</string>
+    <string name="premium">Премиум</string>
+    <string name="settings">Настройки</string>
+    <string name="settings_logout_title">Выйти</string>
+    <string name="settings_logout_subtitle">Завершить сеанс на этом устройстве</string>
+    <string name="settings_screen_title">Настройки</string>
+    <string name="settings_version_support_title">О приложении и поддержка</string>
+    <string name="settings_version_privacy_subtitle">%1$s • Политика конфиденциальности</string>
+    <string name="main_screen_title">Главная</string>
+    <string name="app_drawer_content_description">Открыть меню</string>
+</resources>

@@ -1,12 +1,9 @@
 package com.shokhrukhyusupov.music.presentation.settings
 
-import androidx.compose.foundation.clickable
+import android.app.Activity
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -26,46 +23,82 @@ import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Verified
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.shokhrukhyusupov.music.R
+import com.shokhrukhyusupov.music.core.locale.AppLanguageManager
+import com.shokhrukhyusupov.music.core.ui.component.AppScaffold
 import com.shokhrukhyusupov.music.core.ui.theme.dimensions
+import com.shokhrukhyusupov.music.domain.model.AppLanguage
+import com.shokhrukhyusupov.music.domain.model.AppSettings
+import com.shokhrukhyusupov.music.domain.model.AppTheme
+import com.shokhrukhyusupov.music.presentation.settings.LanguageSelectionDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
     onLogoutClick: () -> Unit,
+    onSettingsChange: ((AppSettings) -> AppSettings) -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text(text = stringResource(R.string.settings_title)) }
-        )
+    val context = LocalContext.current
+    var showThemeDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
 
+    if (showThemeDialog) {
+        ThemeSelectionDialog(
+            selectedTheme = state.settings.theme,
+            onDismiss = { showThemeDialog = false },
+            onThemeSelected = { theme ->
+                onSettingsChange {
+                    it.copy(theme = theme)
+                }
+                showThemeDialog = false
+            }
+        )
+    }
+
+    if (showLanguageDialog) {
+        LanguageSelectionDialog(
+            selectedLanguage = state.settings.language,
+            onDismiss = { showLanguageDialog = false },
+            onLanguageSelected = { language ->
+                onSettingsChange {
+                    it.copy(language = language)
+                }
+                AppLanguageManager.apply(context, language)
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    (context as? Activity)?.recreate()
+                }
+                showLanguageDialog = false
+            }
+        )
+    }
+
+
+    AppScaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(text = stringResource(R.string.settings_screen_title)) }
+            )
+        }) { innerPadding ->
         LazyColumn(
+            modifier = Modifier.padding(innerPadding),
             contentPadding = PaddingValues(MaterialTheme.dimensions.screenPadding),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.dimensions.paddingMedium),
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.dimensions.paddingMedium)
         ) {
             item {
-                SettingsSection() {
+                SettingsSection {
                     SettingsItem(
                         icon = Icons.Outlined.AccountCircle,
                         title = "Аккаунт",
@@ -83,25 +116,36 @@ fun SettingsScreen(
             }
 
             item {
-                SettingsSection() {
+                SettingsSection {
                     SettingsItem(
                         icon = Icons.Outlined.Brush,
                         title = "Тема оформления",
-                        subtitle = "Системная • Темная / Светлая",
-                        onClick = {}
+                        subtitle = when (state.settings.theme) {
+                            AppTheme.SYSTEM -> "Системная"
+                            AppTheme.LIGHT -> "Светлая"
+                            AppTheme.DARK -> "Тёмная"
+                        },
+                        onClick = { showThemeDialog = true }
                     )
+
                     SettingsDivider()
+
                     SettingsItem(
                         icon = Icons.Outlined.Language,
                         title = "Язык приложения",
-                        subtitle = "Русский",
-                        onClick = {}
+                        subtitle = when (state.settings.language) {
+                            AppLanguage.SYSTEM -> "Системный"
+                            AppLanguage.RUSSIAN -> "Русский"
+                            AppLanguage.ENGLISH -> "English"
+                            AppLanguage.UZBEK -> "O‘zbekcha"
+                        },
+                        onClick = { showLanguageDialog = true }
                     )
                 }
             }
 
             item {
-                SettingsSection() {
+                SettingsSection {
                     SettingsItem(
                         icon = Icons.Outlined.MusicNote,
                         title = "Качество аудио",
@@ -126,7 +170,7 @@ fun SettingsScreen(
             }
 
             item {
-                SettingsSection() {
+                SettingsSection {
                     SettingsItem(
                         icon = Icons.Outlined.CloudDownload,
                         title = "Загрузки и офлайн",
@@ -151,7 +195,7 @@ fun SettingsScreen(
             }
 
             item {
-                SettingsSection() {
+                SettingsSection {
                     SettingsItem(
                         icon = Icons.Outlined.LockPerson,
                         title = "Конфиденциальность",
@@ -176,7 +220,7 @@ fun SettingsScreen(
             }
 
             item {
-                SettingsSection() {
+                SettingsSection {
                     SettingsItem(
                         icon = Icons.Default.Devices,
                         title = "Подключенные устройства",
@@ -187,7 +231,7 @@ fun SettingsScreen(
             }
 
             item {
-                SettingsSection() {
+                SettingsSection {
                     SettingsItem(
                         icon = Icons.Outlined.Info,
                         title = stringResource(R.string.settings_version_support_title),
@@ -215,84 +259,4 @@ fun SettingsScreen(
             }
         }
     }
-}
-
-@Composable
-fun SettingsSection(
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Card(
-            shape = MaterialTheme.shapes.medium,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                content()
-            }
-        }
-    }
-}
-
-@Composable
-fun SettingsItem(
-    onClick: () -> Unit,
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    titleColor: Color = MaterialTheme.colorScheme.onSurface,
-    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    enabled: Boolean = true
-) {
-    val contentAlpha = if (enabled) 1f else 0.38f
-
-    ListItem(
-        leadingContent = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint.copy(alpha = contentAlpha)
-            )
-        },
-        headlineContent = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = titleColor.copy(alpha = contentAlpha)
-            )
-        },
-        supportingContent = {
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
-        colors = ListItemDefaults.colors(
-            containerColor = Color.Transparent
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(
-                onClick = onClick,
-                enabled = enabled
-            )
-    )
-}
-
-@Composable
-fun SettingsDivider() {
-    HorizontalDivider(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        thickness = 0.5.dp,
-        modifier = Modifier.padding(
-            start = MaterialTheme.dimensions.dividerStartInset,
-            end = MaterialTheme.dimensions.dividerEndInset
-        )
-    )
 }
