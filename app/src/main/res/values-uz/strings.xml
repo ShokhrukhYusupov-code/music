@@ -23,7 +23,7 @@
     <!-- Settings Screen -->
     <string name="settings_screen_title">Sozlamalar</string>
 
-    <string name="settings_account_title">Hisob</string>
+    <string name="account">Hisob</string>
     <string name="settings_premium_title">Premium obuna</string>
     <string name="settings_premium_subtitle">%1$s gacha faol</string>
 

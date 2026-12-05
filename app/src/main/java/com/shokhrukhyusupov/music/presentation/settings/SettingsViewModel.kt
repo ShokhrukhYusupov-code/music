@@ -5,8 +5,9 @@ import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shokhrukhyusupov.music.domain.model.AppSettings
-import com.shokhrukhyusupov.music.domain.repository.SecureStorage
+import com.shokhrukhyusupov.music.domain.repository.AuthRepository
 import com.shokhrukhyusupov.music.domain.repository.SettingsRepository
+import com.shokhrukhyusupov.music.domain.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -14,13 +15,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val secureStorage: SecureStorage,
+    private val authRepository: AuthRepository,
+    private val userRepository: UserRepository,
     private val settingsRepository: SettingsRepository,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
@@ -35,6 +38,7 @@ class SettingsViewModel @Inject constructor(
 
     init {
         observeSettings()
+        observeUser()
     }
 
     private fun observeSettings() {
@@ -57,6 +61,24 @@ class SettingsViewModel @Inject constructor(
                         )
                     }
                 }
+        }
+    }
+
+    private fun observeUser() {
+        viewModelScope.launch {
+            combine(
+                userRepository.currentUser,
+                userRepository.currentAccount
+            ) { user, account ->
+                user to account
+            }.collect { (user, account) ->
+                _uiState.update {
+                    it.copy(
+                        user = user,
+                        account = account
+                    )
+                }
+            }
         }
     }
 
@@ -89,7 +111,7 @@ class SettingsViewModel @Inject constructor(
             }
 
             try {
-                secureStorage.clearTokens()
+                authRepository.logout()
 
                 _uiState.update {
                     it.copy(isLoading = false)
