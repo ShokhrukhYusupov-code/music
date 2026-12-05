@@ -7,4 +7,5 @@ data class Track(
     val albumId: String,
     val duration: Long,
     val coverUrl: String?,
+    val audioUrl: String? = null,
 )
