@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shokhrukhyusupov.music.domain.model.Track
 import com.shokhrukhyusupov.music.domain.repository.TrackRepository
+import com.shokhrukhyusupov.music.playback.PlaybackController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,12 +16,15 @@ import javax.inject.Inject
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val trackRepository: TrackRepository,
+    private val playbackController: PlaybackController,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState(isLoading = true))
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     init {
+        playbackController.connect()
+        observePlayback()
         loadTracks()
     }
 
@@ -50,12 +54,28 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onTrackClick(track: Track) {
-        _uiState.update { current ->
-            val isSameTrack = current.currentTrackId == track.id
-            current.copy(
-                currentTrackId = track.id,
-                isPlaying = if (isSameTrack) !current.isPlaying else true,
-            )
+        val currentTracks = _uiState.value.tracks
+        if (currentTracks.isEmpty()) return
+        playbackController.onTrackClicked(
+            track = track,
+            playlist = currentTracks,
+        )
+    }
+
+    private fun observePlayback() {
+        viewModelScope.launch {
+            playbackController.state.collect { playback ->
+                _uiState.update { current ->
+                    current.copy(
+                        currentTrackId = playback.currentTrackId,
+                        isPlaying = playback.isPlaying,
+                    )
+                }
+            }
         }
+    }
+
+    override fun onCleared() {
+        playbackController.release()
     }
 }
