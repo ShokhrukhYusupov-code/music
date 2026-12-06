@@ -17,7 +17,7 @@ class SqliteTrackDataSource(
             runCatching {
                 val db = dbHelper.readableDatabase
                 val sql = """
-                    SELECT id, title, artist_id, album_id, duration, cover_url
+                    SELECT id, title, artist_id, album_id, duration, cover_url, audio_url
                     FROM tracks
                 """.trimIndent()
 
@@ -36,7 +36,7 @@ class SqliteTrackDataSource(
             runCatching {
                 val db = dbHelper.readableDatabase
                 val sql = """
-                    SELECT id, title, artist_id, album_id, duration, cover_url
+                    SELECT id, title, artist_id, album_id, duration, cover_url, audio_url
                     FROM tracks
                     WHERE id = ?
                     LIMIT 1
@@ -58,6 +58,7 @@ class SqliteTrackDataSource(
                 db.beginTransaction()
                 try {
                     for (track in tracks) {
+                        ensureParentReferences(db, track)
                         val values = track.toContentValues()
                         db.insertWithOnConflict(
                             "tracks",
@@ -73,8 +74,20 @@ class SqliteTrackDataSource(
             }
         }
 
+    private fun ensureParentReferences(db: SQLiteDatabase, track: Track) {
+        db.execSQL(
+            "INSERT OR IGNORE INTO artists (id, name) VALUES (?, ?)",
+            arrayOf(track.artistId, track.artistId),
+        )
+        db.execSQL(
+            "INSERT OR IGNORE INTO albums (id, title, artist_id, cover_url) VALUES (?, ?, ?, ?)",
+            arrayOf(track.albumId, track.albumId, track.artistId, null),
+        )
+    }
+
     private fun Cursor.toTrack(): Track {
         val coverUrlIndex = getColumnIndexOrThrow("cover_url")
+        val audioUrlIndex = getColumnIndexOrThrow("audio_url")
         return Track(
             id = getString(getColumnIndexOrThrow("id")),
             title = getString(getColumnIndexOrThrow("title")),
@@ -82,6 +95,7 @@ class SqliteTrackDataSource(
             albumId = getString(getColumnIndexOrThrow("album_id")),
             duration = getLong(getColumnIndexOrThrow("duration")),
             coverUrl = if (isNull(coverUrlIndex)) null else getString(coverUrlIndex),
+            audioUrl = if (isNull(audioUrlIndex)) null else getString(audioUrlIndex),
         )
     }
 
@@ -93,5 +107,6 @@ class SqliteTrackDataSource(
             put("album_id", albumId)
             put("duration", duration)
             put("cover_url", coverUrl)
+            put("audio_url", audioUrl)
         }
 }

@@ -2,6 +2,10 @@ package com.shokhrukhyusupov.music.core.di
 
 import com.shokhrukhyusupov.music.data.datasource.local.DataStoreSettingsDataSource
 import com.shokhrukhyusupov.music.data.datasource.local.LocalSettingsDataSource
+import com.shokhrukhyusupov.music.data.datasource.local.LocalTrackDataSource
+import com.shokhrukhyusupov.music.data.datasource.local.SqliteTrackDataSource
+import com.shokhrukhyusupov.music.data.datasource.remote.RemoteTrackDataSource
+import com.shokhrukhyusupov.music.data.datasource.remote.StubRemoteTrackDataSource
 import com.shokhrukhyusupov.music.data.repository.AuthRepositoryImpl
 import com.shokhrukhyusupov.music.data.repository.SettingsRepositoryImpl
 import com.shokhrukhyusupov.music.data.repository.TrackRepositoryImpl
@@ -32,6 +36,18 @@ abstract class RepositoryModule {
     abstract fun bindUserRepository(
         impl: UserRepositoryImpl
     ): UserRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindLocalTrackDataSource(
+        impl: SqliteTrackDataSource,
+    ): LocalTrackDataSource
+
+    @Binds
+    @Singleton
+    abstract fun bindRemoteTrackDataSource(
+        impl: StubRemoteTrackDataSource,
+    ): RemoteTrackDataSource
 
     @Binds
     @Singleton
