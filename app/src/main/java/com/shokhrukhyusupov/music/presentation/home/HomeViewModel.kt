@@ -69,10 +69,16 @@ class HomeViewModel @Inject constructor(
                     current.copy(
                         currentTrackId = playback.currentTrackId,
                         isPlaying = playback.isPlaying,
+                        errorMessage = playback.errorMessage ?: current.errorMessage,
                     )
                 }
             }
         }
+    }
+
+    fun onDismissError() {
+        playbackController.clearError()
+        _uiState.update { it.copy(errorMessage = null) }
     }
 
     override fun onCleared() {
