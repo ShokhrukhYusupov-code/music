@@ -57,6 +57,15 @@ class TrackRepositoryImpl @Inject constructor(
                 coverUrl = null,
                 audioUrl = rawUri(R.raw.track_4),
             ),
+            Track(
+                id = "5",
+                title = "Error test",
+                artistId = "error_test",
+                albumId = "album_test",
+                duration = 214_000L,
+                coverUrl = null,
+                audioUrl = "android.resource://${context.packageName}/raw/non_existent_track",
+            ),
         )
     }
 

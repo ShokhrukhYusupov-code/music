@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -16,12 +17,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 import javax.inject.Singleton
-
-data class PlaybackUiState(
-    val currentTrackId: String? = null,
-    val isPlaying: Boolean = false,
-    val isConnected: Boolean = false,
-)
 
 @Singleton
 class PlaybackController @Inject constructor(
@@ -35,11 +30,21 @@ class PlaybackController @Inject constructor(
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            _state.update { it.copy(isPlaying = isPlaying) }
+            _state.update {
+                it.copy(
+                    isPlaying = isPlaying,
+                    errorMessage = if (isPlaying) null else it.errorMessage,
+                )
+            }
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            _state.update { it.copy(currentTrackId = mediaItem?.mediaId) }
+            _state.update {
+                it.copy(
+                    currentTrackId = mediaItem?.mediaId,
+                    errorMessage = null,
+                )
+            }
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -48,6 +53,15 @@ class PlaybackController @Inject constructor(
                 it.copy(
                     currentTrackId = activeController.currentMediaItem?.mediaId,
                     isPlaying = activeController.isPlaying,
+                )
+            }
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            _state.update {
+                it.copy(
+                    isPlaying = false,
+                    errorMessage = error.toUserMessage(),
                 )
             }
         }
@@ -73,10 +87,20 @@ class PlaybackController @Inject constructor(
                                 isConnected = true,
                                 currentTrackId = mediaController.currentMediaItem?.mediaId,
                                 isPlaying = mediaController.isPlaying,
+                                errorMessage = mediaController.playerError?.toUserMessage(),
                             )
                         }
                         pendingAction?.invoke(mediaController)
                         pendingAction = null
+                    }
+                    .onFailure { throwable ->
+                        _state.update {
+                            it.copy(
+                                isConnected = false,
+                                errorMessage = throwable.localizedMessage
+                                    ?: "Не удалось подключиться к плееру",
+                            )
+                        }
                     }
             },
             ContextCompat.getMainExecutor(context),
@@ -87,11 +111,18 @@ class PlaybackController @Inject constructor(
         val index = playlist.indexOfFirst { it.id == track.id }.takeIf { it >= 0 } ?: return
         val currentState = _state.value
 
+        _state.update { it.copy(errorMessage = null) }
+
         if (currentState.currentTrackId == track.id) {
             runOrQueue { mediaController ->
                 if (mediaController.isPlaying) {
                     mediaController.pause()
                 } else {
+                    if (mediaController.playbackState == Player.STATE_IDLE ||
+                        mediaController.playerError != null
+                    ) {
+                        mediaController.prepare()
+                    }
                     mediaController.play()
                 }
             }
@@ -107,9 +138,14 @@ class PlaybackController @Inject constructor(
                 it.copy(
                     currentTrackId = track.id,
                     isPlaying = true,
+                    errorMessage = null,
                 )
             }
         }
+    }
+
+    fun clearError() {
+        _state.update { it.copy(errorMessage = null) }
     }
 
     fun release() {
@@ -149,5 +185,22 @@ class PlaybackController @Inject constructor(
                 }
             }
             .build()
+    }
+
+    private fun PlaybackException.toUserMessage(): String = when (errorCode) {
+        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+            -> "Ошибка сети при загрузке трека"
+
+        PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+        PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+        PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+            -> "Аудиофайл недоступен или повреждён"
+
+        PlaybackException.ERROR_CODE_DECODING_FAILED,
+        PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+            -> "Не удалось декодировать аудиоформат"
+
+        else -> localizedMessage ?: "Ошибка воспроизведения (код $errorCode)"
     }
 }
