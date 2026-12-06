@@ -45,6 +45,7 @@ class MusicDatabaseHelper(
                 album_id TEXT NOT NULL,
                 duration INTEGER NOT NULL,
                 cover_url TEXT,
+                audio_url TEXT,
                 FOREIGN KEY (artist_id) REFERENCES artists(id) ON DELETE CASCADE,
                 FOREIGN KEY (album_id) REFERENCES albums(id) ON DELETE CASCADE
             )
@@ -56,15 +57,13 @@ class MusicDatabaseHelper(
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Позже здесь будете писать пошаговые миграции (if (oldVersion < 2) ...)
-        db.execSQL("DROP TABLE IF EXISTS tracks")
-        db.execSQL("DROP TABLE IF EXISTS albums")
-        db.execSQL("DROP TABLE IF EXISTS artists")
-        onCreate(db)
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE tracks ADD COLUMN audio_url TEXT")
+        }
     }
 
     companion object {
         const val DATABASE_NAME = "music_app.db"
-        const val DATABASE_VERSION = 1
+        const val DATABASE_VERSION = 2
     }
 }
