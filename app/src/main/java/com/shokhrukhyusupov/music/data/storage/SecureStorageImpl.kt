@@ -9,6 +9,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.shokhrukhyusupov.music.domain.repository.SecureStorage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -23,6 +24,7 @@ class SecureStorageImpl @Inject constructor(
     private object PreferencesKeys {
         val ACCESS_TOKEN = stringPreferencesKey("access_token")
         val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
+        val USER_ID = stringPreferencesKey("user_id")
     }
 
     override val accessTokenFlow: Flow<String?> = context.dataStore.data
@@ -41,7 +43,19 @@ class SecureStorageImpl @Inject constructor(
         context.dataStore.edit { preferences ->
             preferences.remove(PreferencesKeys.ACCESS_TOKEN)
             preferences.remove(PreferencesKeys.REFRESH_TOKEN)
+            preferences.remove(PreferencesKeys.USER_ID)
         }
+    }
+
+    override suspend fun saveUserId(userId: String) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.USER_ID] = encrypt(userId)
+        }
+    }
+
+    override suspend fun getUserId(): String? {
+        val preferences = context.dataStore.data.first()
+        return preferences[PreferencesKeys.USER_ID]?.let { decrypt(it) }
     }
 
     private fun encrypt(plainText: String): String = plainText

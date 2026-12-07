@@ -1,128 +1,189 @@
 package com.shokhrukhyusupov.music.presentation.library
 
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PlaylistPlay
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-
-data class LibraryItem(
-    val id: String,
-    val title: String,
-    val subtitle: String,
-    val type: String
-)
+import coil.compose.AsyncImage
+import com.shokhrukhyusupov.music.presentation.library.component.CreatePlaylistDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen() {
-    var selectedFilter by remember { mutableStateOf("Все") }
-    val filters = listOf("Все", "Плейлисты", "Альбомы", "Исполнители")
-
-    val libraryItems = listOf(
-        LibraryItem("1", "Любимые треки", "42 трека • Плейлист", "Плейлисты"),
-        LibraryItem("2", "Synthwave Essentials", "15 треков • Плейлист", "Плейлисты"),
-        LibraryItem("3", "The Weeknd", "Альбом • After Hours", "Альбом"),
-        LibraryItem("4", "Chill & Relax", "8 треков • Плейлист", "Плейлисты"),
-        LibraryItem("5", "HOME", "Исполнитель", "Исполнители")
-    )
-
-    val filteredItems = if (selectedFilter == "Все") {
-        libraryItems
-    } else {
-        libraryItems.filter { it.type == selectedFilter }
-    }
+fun LibraryScreen(
+    viewModel: LibraryViewModel
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val listState = rememberLazyListState()
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = "Библиотека") }
+                title = { Text("Моя медиатека") }
             )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { viewModel.showCreateDialog(true) }
+            ) {
+                Icon(imageVector = Icons.Default.Add, contentDescription = "Создать плейлист")
+            }
         }
-    ) { innerPadding ->
-        Column(
+    ) { paddingValues ->
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(paddingValues)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                filters.forEach { filter ->
-                    FilterChip(
-                        selected = selectedFilter == filter,
-                        onClick = { selectedFilter = filter },
-                        label = { Text(text = filter) }
-                    )
+            when (val state = uiState) {
+                is LibraryUiState.Loading -> {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
-            }
-
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(filteredItems, key = { it.id }) { item ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth()
+                is LibraryUiState.Error -> {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            Icon(
-                                imageVector = when (item.type) {
-                                    "Плейлисты" -> Icons.Default.PlaylistPlay
-                                    "Альбом" -> Icons.Default.MusicNote
-                                    else -> Icons.Default.Favorite
-                                },
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Column {
-                                Text(
-                                    text = item.title,
-                                    style = MaterialTheme.typography.bodyLarge
-                                )
-                                Text(
-                                    text = item.subtitle,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                        Text(text = state.message, color = MaterialTheme.colorScheme.error)
+                        Button(onClick = { viewModel.loadPlaylists() }) {
+                            Text("Повторить")
+                        }
+                    }
+                }
+                is LibraryUiState.Success -> {
+                    if (state.playlists.isEmpty()) {
+                        Text(
+                            text = "У вас пока нет плейлистов",
+                            modifier = Modifier.align(Alignment.Center),
+                        )
+                    } else {
+                        // Отслеживание прокрутки для пагинации (Lazy Loading)
+                        val shouldLoadMore = remember {
+                            derivedStateOf {
+                                val layoutInfo = listState.layoutInfo
+                                val totalItemsCount = layoutInfo.totalItemsCount
+                                val lastVisibleItemIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                                // Запускаем подгрузку, когда до конца списка осталось 3 элемента
+                                totalItemsCount > 0 && lastVisibleItemIndex >= totalItemsCount - 3
                             }
                         }
+
+                        LaunchedEffect(shouldLoadMore.value) {
+                            if (shouldLoadMore.value) {
+                                viewModel.loadMorePlaylists()
+                            }
+                        }
+
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(state.playlists, key = { it.id }) { playlist ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        // Отображение обложки плейлиста
+                                        Box(
+                                            modifier = Modifier
+                                                .size(56.dp)
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (!playlist.coverUrl.isNullOrBlank()) {
+                                                // Если есть обложка, загружаем через Coil:
+                                                AsyncImage(
+                                                    model = playlist.coverUrl,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                    contentScale = ContentScale.Crop
+                                                )
+                                            } else {
+                                                // Заглушка, если обложки нет
+                                                Text(
+                                                    text = playlist.title.take(1).uppercase(),
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+
+                                        // Текстовая информация
+                                        Column(
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Text(
+                                                text = playlist.title,
+                                                style = MaterialTheme.typography.titleMedium
+                                            )
+                                            if (!playlist.description.isNullOrBlank()) {
+                                                Spacer(modifier = Modifier.height(2.dp))
+                                                Text(
+                                                    text = playlist.description,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+
+                                        // Кнопка удаления
+                                        IconButton(
+                                            onClick = { viewModel.deletePlaylist(playlist.id) }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Delete,
+                                                contentDescription = "Удалить плейлист",
+                                                tint = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Лоадер подгрузки следующей страницы внизу списка
+                            if (state.isLoadingMore) {
+                                item {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (state.isCreateDialogVisible) {
+                        CreatePlaylistDialog(
+                            onDismiss = { viewModel.showCreateDialog(false) },
+                            onCreate = { title, description, coverUrl ->
+                                viewModel.createPlaylist(title, description, coverUrl)
+                            }
+                        )
                     }
                 }
             }

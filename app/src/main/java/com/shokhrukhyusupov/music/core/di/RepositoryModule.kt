@@ -7,10 +7,12 @@ import com.shokhrukhyusupov.music.data.datasource.local.SqliteTrackDataSource
 import com.shokhrukhyusupov.music.data.datasource.remote.RemoteTrackDataSource
 import com.shokhrukhyusupov.music.data.datasource.remote.StubRemoteTrackDataSource
 import com.shokhrukhyusupov.music.data.repository.AuthRepositoryImpl
+import com.shokhrukhyusupov.music.data.repository.PlaylistRepositoryImpl
 import com.shokhrukhyusupov.music.data.repository.SettingsRepositoryImpl
 import com.shokhrukhyusupov.music.data.repository.TrackRepositoryImpl
 import com.shokhrukhyusupov.music.data.repository.UserRepositoryImpl
 import com.shokhrukhyusupov.music.domain.repository.AuthRepository
+import com.shokhrukhyusupov.music.domain.repository.PlaylistRepository
 import com.shokhrukhyusupov.music.domain.repository.SettingsRepository
 import com.shokhrukhyusupov.music.domain.repository.TrackRepository
 import com.shokhrukhyusupov.music.domain.repository.UserRepository
@@ -66,4 +68,10 @@ abstract class RepositoryModule {
     abstract fun bindSettingsRepository(
         implementation: SettingsRepositoryImpl
     ): SettingsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPlaylistRepository(
+        playlistRepositoryImpl: PlaylistRepositoryImpl
+    ): PlaylistRepository
 }
