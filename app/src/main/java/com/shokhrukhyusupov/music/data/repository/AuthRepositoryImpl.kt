@@ -19,6 +19,8 @@ class AuthRepositoryImpl @Inject constructor(
                     accessToken = "fake_access_token",
                     refreshToken = "fake_refresh_token"
                 )
+                // Сохраняем userId текущего пользователя (например, фиксированный для демо)
+                secureStorage.saveUserId("usr_1")
                 Result.success(Unit)
             } else {
                 Result.failure(Throwable("Неверный логин или пароль"))
@@ -28,11 +30,13 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun register(phone: String, password: String): Result<Unit> {
         return withContext(Dispatchers.IO) {
-            // При успешной регистрации сохраняем фейковые токены, чтобы пользователь сразу вошел
+            // При успешной регистрации сохраняем фейковые токены и userId, чтобы пользователь сразу вошел
             secureStorage.saveTokens(
                 accessToken = "fake_access_token",
                 refreshToken = "fake_refresh_token"
             )
+            // Присваиваем новый ID или дефолтный при регистрации
+            secureStorage.saveUserId("usr_1")
             Result.success(Unit)
         }
     }
@@ -40,7 +44,7 @@ class AuthRepositoryImpl @Inject constructor(
     override suspend fun logout() {
         withContext(Dispatchers.IO) {
             try {
-                // Пока сети нет, просто очищаем локальное хранилище токенов
+                // Очищаем локальное хранилище (токены и userId удалятся автоматически в clearTokens)
                 secureStorage.clearTokens()
             } catch (_: Exception) {
                 // Исключения на всякий случай

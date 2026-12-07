@@ -2,8 +2,9 @@ package com.shokhrukhyusupov.music.domain.model
 
 data class Playlist(
     val id: String,
-    val title: String,
     val userId: String,
-    val coverUrl: String?,
-    val trackIds: List<String>,
+    val title: String,
+    val description: String? = null,
+    val coverUrl: String? = null,
+    val trackIds: List<String> = emptyList(),
 )
