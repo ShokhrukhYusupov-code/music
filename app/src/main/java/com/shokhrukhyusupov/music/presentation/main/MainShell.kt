@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
-
 import com.shokhrukhyusupov.music.core.navigation.AppRoute
 import com.shokhrukhyusupov.music.core.navigation.mainGraph
 import com.shokhrukhyusupov.music.core.ui.component.AppBottomBar
@@ -51,10 +50,17 @@ fun MainShell(
                 navController = navController,
                 startDestination = AppRoute.Main.Home,
                 modifier = Modifier.padding(innerPadding)
-
             ) {
                 mainGraph(
                     onOpenDrawer = onOpenDrawer,
+                    onPlaylistClick = { playlistId ->
+                        navController.navigate(
+                            AppRoute.Main.PlaylistDetailRoute(playlistId = playlistId)
+                        )
+                    },
+                    onBackFromPlaylist = {
+                        navController.popBackStack()
+                    },
                 )
             }
         }

@@ -29,6 +29,9 @@ sealed interface AppRoute {
         @Serializable
         data object Settings : Main
 
+        @Serializable
+        data class PlaylistDetailRoute(val playlistId: String)
+
     }
 
 }

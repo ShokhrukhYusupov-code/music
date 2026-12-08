@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 fun AppScaffold(
     modifier: Modifier = Modifier,
     topBar: @Composable () -> Unit = {},
+    floatingActionButton: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
@@ -17,6 +18,7 @@ fun AppScaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = topBar,
+        floatingActionButton = floatingActionButton,
         bottomBar = bottomBar,
         content = content
     )

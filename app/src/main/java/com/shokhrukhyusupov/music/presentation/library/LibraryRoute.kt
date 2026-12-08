@@ -5,7 +5,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 
 @Composable
 fun LibraryRoute(
-    viewModel: LibraryViewModel = hiltViewModel()
+    viewModel: LibraryViewModel = hiltViewModel(),
+    onPlaylistClick: (String) -> Unit,
 ) {
-    LibraryScreen(viewModel = viewModel)
+    LibraryScreen(
+        viewModel = viewModel,
+        onPlaylistClick = onPlaylistClick
+    )
 }
