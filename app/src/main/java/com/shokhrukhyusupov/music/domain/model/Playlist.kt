@@ -5,6 +5,6 @@ data class Playlist(
     val userId: String,
     val title: String,
     val description: String? = null,
-    val coverUrl: String? = null,
+    val coverUri: String? = null,
     val trackIds: List<String> = emptyList(),
 )

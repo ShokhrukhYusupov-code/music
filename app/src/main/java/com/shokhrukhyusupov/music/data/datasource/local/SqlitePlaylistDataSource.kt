@@ -3,12 +3,12 @@ package com.shokhrukhyusupov.music.data.datasource.local
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import androidx.core.database.sqlite.transaction
 import com.shokhrukhyusupov.music.data.db.MusicDatabaseHelper
 import com.shokhrukhyusupov.music.domain.model.Playlist
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
-import androidx.core.database.sqlite.transaction
 
 class SqlitePlaylistDataSource(
     private val dbHelper: MusicDatabaseHelper,
@@ -19,7 +19,7 @@ class SqlitePlaylistDataSource(
             runCatching {
                 val db = dbHelper.readableDatabase
                 val sql = """
-                    SELECT id, user_id, title, description, cover_url
+                    SELECT id, user_id, title, description, cover_uri
                     FROM playlists
                     WHERE user_id = ?
                 """.trimIndent()
@@ -45,7 +45,7 @@ class SqlitePlaylistDataSource(
         runCatching {
             val db = dbHelper.readableDatabase
             val sql = """
-                SELECT id, user_id, title, description, cover_url
+                SELECT id, user_id, title, description, cover_uri
                 FROM playlists
                 WHERE user_id = ?
                 LIMIT ? OFFSET ?
@@ -63,19 +63,25 @@ class SqlitePlaylistDataSource(
         }
     }
 
-    suspend fun createPlaylist(userId: String, title: String, description: String?, coverUrl: String?): Result<Unit> =
+    suspend fun createPlaylist(
+        id: String = UUID.randomUUID().toString(),
+        userId: String,
+        title: String,
+        description: String?,
+        coverUri: String?,
+    ): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val db = dbHelper.writableDatabase
                 val values = ContentValues().apply {
-                    put("id", UUID.randomUUID().toString())
+                    put("id", id)
                     put("user_id", userId)
                     put("title", title)
                     put("description", description)
-                    if (coverUrl != null) {
-                        put("cover_url", coverUrl)
+                    if (coverUri != null) {
+                        put("cover_uri", coverUri)
                     } else {
-                        putNull("cover_url")
+                        putNull("cover_uri")
                     }
                 }
                 db.insertOrThrow("playlists", null, values)
@@ -88,24 +94,32 @@ class SqlitePlaylistDataSource(
             runCatching {
                 val db = dbHelper.writableDatabase
                 db.transaction {
-                    for ((id, userId, title, description, coverUrl) in playlists) {
+                    for ((id, userId, title, description, coverUri) in playlists) {
                         val values = ContentValues().apply {
                             put("id", id)
                             put("user_id", userId)
                             put("title", title)
                             put("description", description)
-                            if (coverUrl != null) {
-                                put("cover_url", coverUrl)
+                            if (coverUri != null) {
+                                put("cover_uri", coverUri)
                             } else {
-                                putNull("cover_url")
+                                putNull("cover_uri")
                             }
                         }
-                        insertWithOnConflict(
+                        val updatedRows = update(
                             "playlists",
-                            null,
                             values,
-                            SQLiteDatabase.CONFLICT_IGNORE
+                            "id = ?",
+                            arrayOf(id),
                         )
+                        if (updatedRows == 0) {
+                            insertWithOnConflict(
+                                "playlists",
+                                null,
+                                values,
+                                SQLiteDatabase.CONFLICT_IGNORE,
+                            )
+                        }
                     }
                 }
                 Unit
@@ -117,7 +131,7 @@ class SqlitePlaylistDataSource(
             runCatching {
                 val db = dbHelper.readableDatabase
                 val sql = """
-                    SELECT id, user_id, title, description, cover_url
+                    SELECT id, user_id, title, description, cover_uri
                     FROM playlists
                     WHERE id = ?
                 """.trimIndent()
@@ -149,7 +163,6 @@ class SqlitePlaylistDataSource(
             runCatching {
                 val db = dbHelper.writableDatabase
                 db.transaction {
-                    // Узнаем текущее количество треков, чтобы поставить новый в самый конец (position)
                     val countQuery = "SELECT COUNT(*) FROM playlist_tracks WHERE playlist_id = ?"
                     val currentCount = db.compileStatement(countQuery).use { stmt ->
                         stmt.bindString(1, playlistId)
@@ -161,7 +174,6 @@ class SqlitePlaylistDataSource(
                         put("track_id", trackId)
                         put("position", currentCount)
                     }
-                    // Используем CONFLICT_IGNORE, чтобы трек не дублировался в плейлисте
                     insertWithOnConflict("playlist_tracks", null, values, SQLiteDatabase.CONFLICT_IGNORE)
                 }
                 Unit
@@ -186,8 +198,6 @@ class SqlitePlaylistDataSource(
             runCatching {
                 val db = dbHelper.writableDatabase
                 db.transaction {
-                    // Благодаря ON DELETE CASCADE в базе, при удалении плейлиста
-                    // записи из playlist_tracks удалятся автоматически.
                     db.delete("playlists", "id = ?", arrayOf(playlistId))
                 }
                 Unit
@@ -196,13 +206,13 @@ class SqlitePlaylistDataSource(
 
     private fun Cursor.toPlaylist(trackIds: List<String>): Playlist {
         val descriptionIndex = getColumnIndexOrThrow("description")
-        val coverUrlIndex = getColumnIndexOrThrow("cover_url")
+        val coverUrlIndex = getColumnIndexOrThrow("cover_uri")
         return Playlist(
             id = getString(getColumnIndexOrThrow("id")),
             userId = getString(getColumnIndexOrThrow("user_id")),
             title = getString(getColumnIndexOrThrow("title")),
             description = if (isNull(descriptionIndex)) null else getString(descriptionIndex),
-            coverUrl = if (isNull(coverUrlIndex)) null else getString(coverUrlIndex),
+            coverUri = if (isNull(coverUrlIndex)) null else getString(coverUrlIndex),
             trackIds = trackIds,
         )
     }

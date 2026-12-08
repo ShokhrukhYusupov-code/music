@@ -21,13 +21,12 @@ import coil.compose.AsyncImage
 @Composable
 fun CreatePlaylistDialog(
     onDismiss: () -> Unit,
-    onCreate: (title: String, description: String?, coverUrl: String?) -> Unit
+    onCreate: (title: String, description: String?, coverUri: String?) -> Unit
 ) {
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
 
-    // Лаунчер для выбора картинки из галереи
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -45,7 +44,6 @@ fun CreatePlaylistDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Квадрат для выбора / отображения обложки
                 Box(
                     modifier = Modifier
                         .size(100.dp)
@@ -55,14 +53,12 @@ fun CreatePlaylistDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     if (selectedImageUri != null) {
-                        // Если картинка выбрана, отображаем её (можно использовать Coil: AsyncImage)
                         AsyncImage(
                             model = selectedImageUri,
                             contentDescription = "Обложка плейлиста",
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
-                        Text(text = "Выбрано", style = MaterialTheme.typography.bodySmall)
                     } else {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
@@ -102,7 +98,7 @@ fun CreatePlaylistDialog(
                         onCreate(
                             title.trim(),
                             description.ifBlank { null },
-                            selectedImageUri?.toString() // Передаем URI как строку
+                            selectedImageUri?.toString()
                         )
                     }
                 },

@@ -21,6 +21,7 @@ class LibraryViewModel @Inject constructor(
 
     private var currentOffset = 0
     private val pageSize = 20
+    private var isPaging = false
 
     init {
         loadPlaylists()
@@ -28,6 +29,7 @@ class LibraryViewModel @Inject constructor(
 
     fun loadPlaylists() {
         viewModelScope.launch {
+            isPaging = false
             _uiState.value = LibraryUiState.Loading
             currentOffset = 0
 
@@ -48,8 +50,9 @@ class LibraryViewModel @Inject constructor(
     // Подгрузка следующей страницы при прокрутке (Infinite Scroll)
     fun loadMorePlaylists() {
         val currentState = _uiState.value as? LibraryUiState.Success ?: return
-        if (currentState.isLoadingMore || currentState.endReached) return
+        if (isPaging || currentState.isLoadingMore || currentState.endReached) return
 
+        isPaging = true
         viewModelScope.launch {
             _uiState.value = currentState.copy(isLoadingMore = true)
 
@@ -66,6 +69,7 @@ class LibraryViewModel @Inject constructor(
                 .onFailure {
                     _uiState.value = currentState.copy(isLoadingMore = false)
                 }
+            isPaging = false
         }
     }
 
@@ -79,12 +83,12 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
-    fun createPlaylist(title: String, description: String?, coverUrl: String?) {
+    fun createPlaylist(title: String, description: String?, coverUri: String?) {
         viewModelScope.launch {
-            playlistRepository.createPlaylist(title = title, description = description, coverUrl = coverUrl)
+            playlistRepository.createPlaylist(title = title, description = description, coverUri = coverUri)
                 .onSuccess {
                     showCreateDialog(false)
-                    loadPlaylists() // Обновляем список сначала
+                    loadPlaylists()
                 }
                 .onFailure { error ->
                     // Обработка ошибки создания
@@ -96,10 +100,31 @@ class LibraryViewModel @Inject constructor(
         viewModelScope.launch {
             playlistRepository.deletePlaylist(playlistId)
                 .onSuccess {
-                    loadPlaylists() // Перезагружаем список после удаления
+                    loadPlaylists()
                 }
                 .onFailure { error ->
                     // Обработка ошибки удаления
+                }
+        }
+    }
+
+    fun syncPlaylists() {
+        viewModelScope.launch {
+            isPaging = false
+            _uiState.value = LibraryUiState.Loading
+            currentOffset = 0
+            playlistRepository.updatePlaylists()
+                .onSuccess { playlists ->
+                    currentOffset = playlists.size
+                    _uiState.value = LibraryUiState.Success(
+                        playlists = playlists,
+                        endReached = playlists.size < pageSize,
+                    )
+                }
+                .onFailure { error ->
+                    _uiState.value = LibraryUiState.Error(
+                        error.message ?: "Ошибка синхронизации",
+                    )
                 }
         }
     }

@@ -1,6 +1,7 @@
 package com.shokhrukhyusupov.music.presentation.library
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -9,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,20 +19,30 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.shokhrukhyusupov.music.core.ui.component.AppScaffold
 import com.shokhrukhyusupov.music.presentation.library.component.CreatePlaylistDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
-    viewModel: LibraryViewModel
+    viewModel: LibraryViewModel,
+    onPlaylistClick: (String) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
 
-    Scaffold(
+    AppScaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Моя медиатека") }
+                title = { Text("Моя медиатека") },
+                actions = {
+                    IconButton(onClick = { viewModel.syncPlaylists() }) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Синхронизировать с сервером",
+                        )
+                    }
+                },
             )
         },
         floatingActionButton = {
@@ -50,6 +62,7 @@ fun LibraryScreen(
                 is LibraryUiState.Loading -> {
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
+
                 is LibraryUiState.Error -> {
                     Column(
                         modifier = Modifier.align(Alignment.Center),
@@ -62,6 +75,7 @@ fun LibraryScreen(
                         }
                     }
                 }
+
                 is LibraryUiState.Success -> {
                     if (state.playlists.isEmpty()) {
                         Text(
@@ -69,19 +83,25 @@ fun LibraryScreen(
                             modifier = Modifier.align(Alignment.Center),
                         )
                     } else {
-                        // Отслеживание прокрутки для пагинации (Lazy Loading)
-                        val shouldLoadMore = remember {
+                        val shouldLoadMore by remember(
+                            state.playlists.size,
+                            state.isLoadingMore,
+                            state.endReached
+                        ) {
                             derivedStateOf {
                                 val layoutInfo = listState.layoutInfo
                                 val totalItemsCount = layoutInfo.totalItemsCount
-                                val lastVisibleItemIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                                // Запускаем подгрузку, когда до конца списка осталось 3 элемента
-                                totalItemsCount > 0 && lastVisibleItemIndex >= totalItemsCount - 3
+                                val lastVisibleItemIndex =
+                                    layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                                !state.isLoadingMore &&
+                                        !state.endReached &&
+                                        totalItemsCount > 0 &&
+                                        lastVisibleItemIndex >= totalItemsCount - 3
                             }
                         }
 
-                        LaunchedEffect(shouldLoadMore.value) {
-                            if (shouldLoadMore.value) {
+                        LaunchedEffect(shouldLoadMore) {
+                            if (shouldLoadMore) {
                                 viewModel.loadMorePlaylists()
                             }
                         }
@@ -94,7 +114,9 @@ fun LibraryScreen(
                         ) {
                             items(state.playlists, key = { it.id }) { playlist ->
                                 Card(
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onPlaylistClick(playlist.id) }
                                 ) {
                                     Row(
                                         modifier = Modifier
@@ -103,7 +125,6 @@ fun LibraryScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        // Отображение обложки плейлиста
                                         Box(
                                             modifier = Modifier
                                                 .size(56.dp)
@@ -111,16 +132,14 @@ fun LibraryScreen(
                                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            if (!playlist.coverUrl.isNullOrBlank()) {
-                                                // Если есть обложка, загружаем через Coil:
+                                            if (!playlist.coverUri.isNullOrBlank()) {
                                                 AsyncImage(
-                                                    model = playlist.coverUrl,
+                                                    model = playlist.coverUri,
                                                     contentDescription = null,
                                                     modifier = Modifier.fillMaxSize(),
                                                     contentScale = ContentScale.Crop
                                                 )
                                             } else {
-                                                // Заглушка, если обложки нет
                                                 Text(
                                                     text = playlist.title.take(1).uppercase(),
                                                     style = MaterialTheme.typography.titleMedium,
@@ -129,7 +148,6 @@ fun LibraryScreen(
                                             }
                                         }
 
-                                        // Текстовая информация
                                         Column(
                                             modifier = Modifier.weight(1f)
                                         ) {
@@ -147,7 +165,6 @@ fun LibraryScreen(
                                             }
                                         }
 
-                                        // Кнопка удаления
                                         IconButton(
                                             onClick = { viewModel.deletePlaylist(playlist.id) }
                                         ) {
@@ -161,7 +178,6 @@ fun LibraryScreen(
                                 }
                             }
 
-                            // Лоадер подгрузки следующей страницы внизу списка
                             if (state.isLoadingMore) {
                                 item {
                                     Box(
@@ -180,8 +196,8 @@ fun LibraryScreen(
                     if (state.isCreateDialogVisible) {
                         CreatePlaylistDialog(
                             onDismiss = { viewModel.showCreateDialog(false) },
-                            onCreate = { title, description, coverUrl ->
-                                viewModel.createPlaylist(title, description, coverUrl)
+                            onCreate = { title, description, coverUri ->
+                                viewModel.createPlaylist(title, description, coverUri)
                             }
                         )
                     }
