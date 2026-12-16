@@ -60,12 +60,20 @@ class SqliteTrackDataSource(
                     for (track in tracks) {
                         ensureParentReferences(db, track)
                         val values = track.toContentValues()
-                        db.insertWithOnConflict(
+                        val updatedRows = db.update(
                             "tracks",
-                            null,
                             values,
-                            SQLiteDatabase.CONFLICT_REPLACE,
+                            "id = ?",
+                            arrayOf(track.id),
                         )
+                        if (updatedRows == 0) {
+                            db.insertWithOnConflict(
+                                "tracks",
+                                null,
+                                values,
+                                SQLiteDatabase.CONFLICT_IGNORE,
+                            )
+                        }
                     }
                     db.setTransactionSuccessful()
                 } finally {

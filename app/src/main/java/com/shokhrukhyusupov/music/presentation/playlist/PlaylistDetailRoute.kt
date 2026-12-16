@@ -21,7 +21,9 @@ fun PlaylistDetailRoute(
         onShowAddTrackDialog = viewModel::showAddTrackDialog,
         onAddTrack = viewModel::addTrack,
         onRemoveTrack = viewModel::removeTrack,
+        onPlayAll = viewModel::playAll,
         onTrackClick = viewModel::onTrackClick,
+        onConsumeError = viewModel::consumeErrorMessage,
         modifier = modifier,
     )
 }

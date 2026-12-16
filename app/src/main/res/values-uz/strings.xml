@@ -19,6 +19,15 @@
     <string name="main_screen_title">Asosiy</string>
     <string name="app_drawer_content_description">Menyuni ochish</string>
     <string name="dialog_done">Tayyor</string>
+    <string name="track_actions">Trek amallari</string>
+
+    <!-- track actions -->
+    <string name="track_action_share">Ulashish</string>
+    <string name="track_action_add_to_playlist">Pleylistga qo‘shish</string>
+    <string name="track_action_remove_from_playlist">Pleylistdan olib tashlash</string>
+    <string name="track_action_add_to_queue">Navbatga qo‘shish</string>
+    <string name="track_action_go_to_album">Albomga o‘tish</string>
+    <string name="track_action_go_to_artist">Ijrochiga o‘tish</string>
 
     <!-- Settings Screen -->
     <string name="settings_screen_title">Sozlamalar</string>

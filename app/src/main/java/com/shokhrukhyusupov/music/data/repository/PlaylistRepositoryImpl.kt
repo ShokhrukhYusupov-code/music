@@ -17,7 +17,6 @@ class PlaylistRepositoryImpl @Inject constructor(
     private val secureStorage: SecureStorage
 ) : PlaylistRepository {
 
-    // Local-First: мгновенное чтение из локального кэша с пагинацией
     override suspend fun getPlaylists(limit: Int, offset: Int): Result<List<Playlist>> {
         val userId = secureStorage.getUserId()
             ?: return Result.failure(IllegalStateException("Пользователь не авторизован"))
@@ -25,7 +24,6 @@ class PlaylistRepositoryImpl @Inject constructor(
         return localPlaylistDataSource.getPlaylistsForUserPaginated(userId, limit, offset)
     }
 
-    // Синхронизация с сервером: докачиваем/проверяем локальные обложки и обновляем SQLite
     override suspend fun updatePlaylists(): Result<List<Playlist>> {
         val userId = secureStorage.getUserId()
             ?: return Result.failure(IllegalStateException("Пользователь не авторизован"))
@@ -49,9 +47,9 @@ class PlaylistRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getPlaylistById(id: String): Result<Playlist> {
-        return remotePlaylistDataSource.getPlaylistById(id)
+        return localPlaylistDataSource.getPlaylistById(id)
             .recoverCatching {
-                localPlaylistDataSource.getPlaylistById(id).getOrThrow()
+                remotePlaylistDataSource.getPlaylistById(id).getOrThrow()
             }
     }
 
@@ -73,15 +71,15 @@ class PlaylistRepositoryImpl @Inject constructor(
             }
         }
 
-        return remotePlaylistDataSource.createPlaylist(
+        return localPlaylistDataSource.createPlaylist(
             id = playlistId,
+            userId = userId,
             title = title,
             description = description,
             coverUri = localCoverUri,
         ).onSuccess {
-            localPlaylistDataSource.createPlaylist(
+            remotePlaylistDataSource.createPlaylist(
                 id = playlistId,
-                userId = userId,
                 title = title,
                 description = description,
                 coverUri = localCoverUri,
@@ -90,9 +88,9 @@ class PlaylistRepositoryImpl @Inject constructor(
     }
 
     override suspend fun addTrackToPlaylist(playlistId: String, trackId: String): Result<Unit> {
-        return remotePlaylistDataSource.addTrackToPlaylist(playlistId, trackId)
+        return localPlaylistDataSource.addTrackToPlaylist(playlistId, trackId)
             .onSuccess {
-                localPlaylistDataSource.addTrackToPlaylist(playlistId, trackId)
+                remotePlaylistDataSource.addTrackToPlaylist(playlistId, trackId)
             }
     }
 
@@ -100,17 +98,17 @@ class PlaylistRepositoryImpl @Inject constructor(
         playlistId: String,
         trackId: String
     ): Result<Unit> {
-        return remotePlaylistDataSource.removeTrackFromPlaylist(playlistId, trackId)
+        return localPlaylistDataSource.removeTrackFromPlaylist(playlistId, trackId)
             .onSuccess {
-                localPlaylistDataSource.removeTrackFromPlaylist(playlistId, trackId)
+                remotePlaylistDataSource.removeTrackFromPlaylist(playlistId, trackId)
             }
     }
 
     override suspend fun deletePlaylist(playlistId: String): Result<Unit> {
-        return remotePlaylistDataSource.deletePlaylist(playlistId)
+        return localPlaylistDataSource.deletePlaylist(playlistId)
             .onSuccess {
-                localPlaylistDataSource.deletePlaylist(playlistId)
                 coverStorageManager.deleteCover(playlistId)
+                remotePlaylistDataSource.deletePlaylist(playlistId)
             }
     }
 }

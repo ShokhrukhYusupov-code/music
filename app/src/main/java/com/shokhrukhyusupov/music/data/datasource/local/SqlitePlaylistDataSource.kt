@@ -22,6 +22,7 @@ class SqlitePlaylistDataSource(
                     SELECT id, user_id, title, description, cover_uri
                     FROM playlists
                     WHERE user_id = ?
+                    ORDER BY rowid DESC
                 """.trimIndent()
 
                 db.rawQuery(sql, arrayOf(userId)).use { cursor ->
@@ -36,7 +37,6 @@ class SqlitePlaylistDataSource(
             }
         }
 
-    // Пагинация для локальных плейлистов (Lazy Loading / Performance)
     suspend fun getPlaylistsForUserPaginated(
         userId: String,
         limit: Int,
@@ -48,6 +48,7 @@ class SqlitePlaylistDataSource(
                 SELECT id, user_id, title, description, cover_uri
                 FROM playlists
                 WHERE user_id = ?
+                ORDER BY rowid DESC
                 LIMIT ? OFFSET ?
             """.trimIndent()
 
@@ -122,7 +123,6 @@ class SqlitePlaylistDataSource(
                         }
                     }
                 }
-                Unit
             }
         }
 
@@ -134,6 +134,7 @@ class SqlitePlaylistDataSource(
                     SELECT id, user_id, title, description, cover_uri
                     FROM playlists
                     WHERE id = ?
+                    LIMIT 1
                 """.trimIndent()
 
                 db.rawQuery(sql, arrayOf(playlistId)).use { cursor ->
@@ -148,7 +149,12 @@ class SqlitePlaylistDataSource(
         }
 
     private fun getTrackIdsForPlaylist(db: SQLiteDatabase, playlistId: String): List<String> {
-        val sql = "SELECT track_id FROM playlist_tracks WHERE playlist_id = ? ORDER BY position ASC"
+        val sql = """
+            SELECT track_id
+            FROM playlist_tracks
+            WHERE playlist_id = ?
+            ORDER BY position ASC
+        """.trimIndent()
         db.rawQuery(sql, arrayOf(playlistId)).use { cursor ->
             val trackIds = mutableListOf<String>()
             while (cursor.moveToNext()) {
@@ -163,20 +169,32 @@ class SqlitePlaylistDataSource(
             runCatching {
                 val db = dbHelper.writableDatabase
                 db.transaction {
-                    val countQuery = "SELECT COUNT(*) FROM playlist_tracks WHERE playlist_id = ?"
-                    val currentCount = db.compileStatement(countQuery).use { stmt ->
-                        stmt.bindString(1, playlistId)
-                        stmt.simpleQueryForLong().toInt()
-                    }
+                    val exists = rawQuery(
+                        "SELECT 1 FROM playlist_tracks WHERE playlist_id = ? AND track_id = ? LIMIT 1",
+                        arrayOf(playlistId, trackId),
+                    ).use { it.moveToFirst() }
 
-                    val values = ContentValues().apply {
-                        put("playlist_id", playlistId)
-                        put("track_id", trackId)
-                        put("position", currentCount)
+                    if (!exists) {
+                        val nextPosition = rawQuery(
+                            "SELECT COALESCE(MAX(position) + 1, 0) FROM playlist_tracks WHERE playlist_id = ?",
+                            arrayOf(playlistId),
+                        ).use { cursor ->
+                            if (cursor.moveToFirst()) cursor.getInt(0) else 0
+                        }
+
+                        val values = ContentValues().apply {
+                            put("playlist_id", playlistId)
+                            put("track_id", trackId)
+                            put("position", nextPosition)
+                        }
+                        insertWithOnConflict(
+                            "playlist_tracks",
+                            null,
+                            values,
+                            SQLiteDatabase.CONFLICT_IGNORE,
+                        )
                     }
-                    insertWithOnConflict("playlist_tracks", null, values, SQLiteDatabase.CONFLICT_IGNORE)
                 }
-                Unit
             }
         }
 
@@ -187,7 +205,7 @@ class SqlitePlaylistDataSource(
                 db.delete(
                     "playlist_tracks",
                     "playlist_id = ? AND track_id = ?",
-                    arrayOf(playlistId, trackId)
+                    arrayOf(playlistId, trackId),
                 )
                 Unit
             }
@@ -206,13 +224,13 @@ class SqlitePlaylistDataSource(
 
     private fun Cursor.toPlaylist(trackIds: List<String>): Playlist {
         val descriptionIndex = getColumnIndexOrThrow("description")
-        val coverUrlIndex = getColumnIndexOrThrow("cover_uri")
+        val coverUriIndex = getColumnIndexOrThrow("cover_uri")
         return Playlist(
             id = getString(getColumnIndexOrThrow("id")),
             userId = getString(getColumnIndexOrThrow("user_id")),
             title = getString(getColumnIndexOrThrow("title")),
             description = if (isNull(descriptionIndex)) null else getString(descriptionIndex),
-            coverUri = if (isNull(coverUrlIndex)) null else getString(coverUrlIndex),
+            coverUri = if (isNull(coverUriIndex)) null else getString(coverUriIndex),
             trackIds = trackIds,
         )
     }

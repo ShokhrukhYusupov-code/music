@@ -33,10 +33,14 @@ data class AppDimensions(
     val iconSmall: Dp = 16.dp,
     val iconMedium: Dp = 24.dp,
     val iconLarge: Dp = 32.dp,
+    val iconAction: Dp = 24.dp,
 
     val cornerSmall: Dp = 8.dp,
     val cornerMedium: Dp = 12.dp,
-    val cornerLarge: Dp = 16.dp
+    val cornerLarge: Dp = 16.dp,
+
+    val trackCoverSmall: Dp = 48.dp,
+    val trackCoverMedium: Dp = 54.dp
 )
 
 val LocalDimensions = staticCompositionLocalOf {

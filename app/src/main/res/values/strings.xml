@@ -19,6 +19,15 @@
     <string name="main_screen_title">Main</string>
     <string name="app_drawer_content_description">Open menu</string>
     <string name="dialog_done">Done</string>
+    <string name="track_actions">Track actions</string>
+
+    <!-- track actions -->
+    <string name="track_action_share">Share</string>
+    <string name="track_action_add_to_playlist">Add to playlist</string>
+    <string name="track_action_remove_from_playlist">Remove from playlist</string>
+    <string name="track_action_add_to_queue">Add to queue</string>
+    <string name="track_action_go_to_album">Go to album</string>
+    <string name="track_action_go_to_artist">Go to artist</string>
 
     <!-- Settings Screen -->
     <string name="settings_screen_title">Settings</string>

@@ -24,7 +24,7 @@ val LightColorScheme = lightColorScheme(
 )
 
 val DarkColorScheme = darkColorScheme(
-    background = Color(0xFF000000),
+    background = Color(0xFF0f0f0f),
     onBackground = Color.White,
 
     surfaceContainerHighest = Color(0xFF1F1F1F),
@@ -37,8 +37,8 @@ val DarkColorScheme = darkColorScheme(
     secondary = Color(0xFF469E79),
     onSecondary = Color.White,
 
-    surface = Color(0xFF121212),
-    surfaceContainer = Color(0xFF121212),
+    surface = Color(0xFF272727),
+    surfaceContainer = Color(0xFF272727),
 
     secondaryContainer = Color(0xFF164D3D),
     onSecondaryContainer = Color(0xFFB9EEDB),
