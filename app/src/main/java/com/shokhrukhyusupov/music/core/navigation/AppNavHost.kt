@@ -6,6 +6,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.shokhrukhyusupov.music.presentation.auth.login.LoginRoute
 import com.shokhrukhyusupov.music.presentation.main.MainRoute
+import com.shokhrukhyusupov.music.presentation.playlist.addtracks.AddTracksToPlaylistRoute
 
 @Composable
 fun AppNavHost(startDestination: AppRoute) {
@@ -20,7 +21,22 @@ fun AppNavHost(startDestination: AppRoute) {
         }
 
         composable<AppRoute.Main.Shell> {
-            MainRoute()
+            MainRoute(
+                onOpenAddTracks = { playlistId ->
+                    rootNavController.navigate(
+                        AppRoute.AddTracksToPlaylist(playlistId = playlistId)
+                    ) {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable<AppRoute.AddTracksToPlaylist> {
+            AddTracksToPlaylistRoute(
+                onBackClick = { rootNavController.popBackStack() },
+                onTracksAdded = { rootNavController.popBackStack() },
+            )
         }
     }
 }

@@ -3,7 +3,9 @@ package com.shokhrukhyusupov.music.presentation.main
 import androidx.compose.runtime.Composable
 
 @Composable
-fun MainRoute() {
+fun MainRoute(
+    onOpenAddTracks: (String) -> Unit,
+) {
     val shellState = rememberMainShellState()
 
     MainShell(
@@ -15,6 +17,7 @@ fun MainRoute() {
         onOpenDrawer = shellState::openDrawer,
         onCloseDrawer = shellState::closeDrawer,
         onTabClick = shellState::onTabClick,
-        onDrawerRouteClick = shellState::onDrawerRouteClick
+        onDrawerRouteClick = shellState::onDrawerRouteClick,
+        onAddTracksClick = onOpenAddTracks,
     )
 }

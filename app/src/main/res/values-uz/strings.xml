@@ -28,6 +28,16 @@
     <string name="track_action_add_to_queue">Navbatga qo‘shish</string>
     <string name="track_action_go_to_album">Albomga o‘tish</string>
     <string name="track_action_go_to_artist">Ijrochiga o‘tish</string>
+    <plurals name="playlist_tracks_count">
+        <item quantity="one">%d trek</item>
+        <item quantity="other">%d trek</item>
+    </plurals>
+    <string name="playlist_play_all">Ijro etish</string>
+
+    <!-- Playlist Detail Screen -->
+    <string name="cd_navigate_back">Orqaga</string>
+    <string name="playlist_empty_tracks">Pleylistda hozircha treklar yo‘q</string>
+    <string name="playlist_add_tracks">Trek qo‘shish</string>
 
     <!-- Settings Screen -->
     <string name="settings_screen_title">Sozlamalar</string>

@@ -1,358 +1,421 @@
 package com.shokhrukhyusupov.music.presentation.playlist
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-
+import com.shokhrukhyusupov.music.R
+import com.shokhrukhyusupov.music.core.ui.component.AppScaffold
 import com.shokhrukhyusupov.music.core.ui.component.track.TrackRow
 import com.shokhrukhyusupov.music.core.ui.component.trackactions.TrackActionsBottomSheet
-import com.shokhrukhyusupov.music.domain.model.Track
-import com.shokhrukhyusupov.music.presentation.playlist.model.PlaylistTrackUiModel
+import com.shokhrukhyusupov.music.core.ui.theme.dimensions
+import com.shokhrukhyusupov.music.presentation.model.TrackUiModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+private const val SCROLL_TITLE_THRESHOLD_PX = 120
+private val COVER_SIZE = 154.dp
+private val COVER_PLACEHOLDER_ICON_SIZE = 44.dp
+private val BUTTON_ICON_GAP = 6.dp
+
 @Composable
 fun PlaylistDetailScreen(
-    uiState: PlaylistDetailUiState,
-    onBackClick: () -> Unit,
-    onRetry: () -> Unit,
-    onShowAddTrackDialog: (Boolean) -> Unit,
-    onAddTrack: (String) -> Unit,
-    onRemoveTrack: (String) -> Unit,
-    onPlayAll: () -> Unit,
-    onTrackClick: (Track) -> Unit,
-    onConsumeError: () -> Unit,
     modifier: Modifier = Modifier,
+    title: String,
+    coverUri: String? = null,
+    tracks: List<TrackUiModel>,
+    currentTrackId: String?,
+    isPlaying: Boolean,
+    snackbarHostState: SnackbarHostState,
+    onBackClick: () -> Unit,
+    onAddTracksClick: () -> Unit,
+    onPlayAll: () -> Unit,
+    onTrackClick: (TrackUiModel) -> Unit,
+    onRemoveTrack: (String) -> Unit,
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
-    val successState = uiState as? PlaylistDetailUiState.Success
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val collapseFraction = scrollBehavior.state.collapsedFraction
-
-    LaunchedEffect(successState?.errorMessage) {
-        val message = successState?.errorMessage ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(message = message)
-        onConsumeError()
+    val listState = rememberLazyListState()
+    val showCollapsedTitle by remember {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 ||
+                    listState.firstVisibleItemScrollOffset > SCROLL_TITLE_THRESHOLD_PX
+        }
     }
 
-    val playlistTitle = successState?.playlist?.title ?: "Плейлист"
+    var selectedTrack by remember { mutableStateOf<TrackUiModel?>(null) }
 
-    var selectedTrack by remember {
-        mutableStateOf<PlaylistTrackUiModel?>(null)
-    }
+    val dimensions = MaterialTheme.dimensions
+    val density = LocalDensity.current
+    var headerHeight by remember { mutableStateOf(0.dp) }
 
-    Scaffold(
+    AppScaffold(
         modifier = modifier
             .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+            .background(color = MaterialTheme.colorScheme.surface),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            LargeTopAppBar(
-                title = {
-                    Text(
-                        text = playlistTitle,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Назад",
-                        )
-                    }
-                },
-                actions = {
-                    if (successState != null) {
-                        IconButton(onClick = { onShowAddTrackDialog(true) }) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = "Добавить трек",
-                            )
-                        }
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-                colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ),
+            PlaylistTopBar(
+                title = title,
+                showTitle = showCollapsedTitle,
+                canPlayAll = tracks.isNotEmpty(),
+                onBackClick = onBackClick,
+                onPlayAll = onPlayAll,
+                onAddTracksClick = onAddTracksClick,
             )
         },
     ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
-        ) {
-            when (uiState) {
-                is PlaylistDetailUiState.Loading -> {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val topPadding = paddingValues.calculateTopPadding()
+            val bottomPadding = paddingValues.calculateBottomPadding() + dimensions.spacingLarge
+            val emptyMinHeight = (maxHeight - topPadding - bottomPadding - headerHeight)
+                .coerceAtLeast(0.dp)
+
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    top = topPadding,
+                    bottom = bottomPadding,
+                ),
+            ) {
+                item(key = "header") {
+                    PlaylistHeroHeader(
+                        title = title,
+                        coverUrl = coverUri,
+                        tracksCount = tracks.size,
+                        hasTracks = tracks.isNotEmpty(),
+                        onPlayAll = onPlayAll,
+                        onAddTracksClick = onAddTracksClick,
+                        modifier = Modifier.onSizeChanged { size ->
+                            headerHeight = with(density) { size.height.toDp() }
+                        },
+                    )
                 }
 
-                is PlaylistDetailUiState.Error -> {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(text = uiState.message, color = MaterialTheme.colorScheme.error)
-                        Button(onClick = onRetry) {
-                            Text("Повторить")
-                        }
-                    }
-                }
-
-                is PlaylistDetailUiState.Success -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        item {
-                            SpotifyPlaylistHeader(
-                                playlistTitle = uiState.playlist.title,
-                                playlistDescription = uiState.playlist.description,
-                                coverUri = uiState.playlist.coverUri,
-                                tracksCount = uiState.tracks.size,
-                                collapseFraction = collapseFraction,
-                                onPlayAll = onPlayAll,
-                            )
-                        }
-
-                        if (uiState.tracks.isEmpty()) {
-                            item {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 32.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = "В плейлисте пока нет треков",
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        } else {
-                            itemsIndexed(
-                                items = uiState.tracks,
-                                key = { _, item -> item.track.id },
-                            ) { index, item ->
-                                val track = item.track
-                                val isCurrentTrack = track.id == uiState.currentTrackId
-
-                                TrackRow(
-                                    trackNumber = index + 1,
-                                    title = track.title,
-                                    subtitle = item.artistName,
-                                    coverUrl = track.coverUrl,
-                                    isPlaying = isCurrentTrack && uiState.isPlaying,
-                                    onClick = {
-                                        onTrackClick(track)
-                                    },
-                                    onMoreClick = {
-                                        selectedTrack = item
-                                    },
-                                )
-                            }
-                        }
-                    }
-
-                    if (uiState.isAddTrackDialogVisible) {
-                        AlertDialog(
-                            onDismissRequest = { onShowAddTrackDialog(false) },
-                            title = { Text("Добавить трек") },
-                            text = {
-                                LazyColumn(
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.heightIn(max = 320.dp),
-                                ) {
-                                    items(uiState.availableTracks, key = { it.id }) { track ->
-                                        val alreadyInPlaylist =
-                                            uiState.tracks.any { it.track.id == track.id }
-
-                                        ListItem(
-                                            headlineContent = { Text(track.title) },
-                                            supportingContent = { Text(track.artistId) },
-                                            trailingContent = {
-                                                if (alreadyInPlaylist) {
-                                                    Text(
-                                                        text = "Добавлен",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    )
-                                                }
-                                            },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable(enabled = !alreadyInPlaylist) {
-                                                    onAddTrack(track.id)
-                                                },
-                                        )
-                                    }
-                                }
-                            },
-                            confirmButton = {
-                                TextButton(onClick = { onShowAddTrackDialog(false) }) {
-                                    Text("Закрыть")
-                                }
-                            },
+                if (tracks.isEmpty()) {
+                    item(key = "empty") {
+                        PlaylistEmptyState(
+                            onAddTracksClick = onAddTracksClick,
+                            minHeight = emptyMinHeight,
                         )
                     }
+                } else {
+                    playlistTrackItems(
+                        tracks = tracks,
+                        currentTrackId = currentTrackId,
+                        isPlaying = isPlaying,
+                        onTrackClick = onTrackClick,
+                        onTrackMoreClick = { selectedTrack = it },
+                    )
                 }
             }
         }
     }
 
     selectedTrack?.let { item ->
-        val track = item.track
-
         TrackActionsBottomSheet(
-            title = track.title,
+            title = item.track.title,
             subtitle = item.artistName,
-            coverUrl = track.coverUrl,
-            onDismiss = {
-                selectedTrack = null
-            },
+            coverUrl = item.track.coverUrl,
+            onDismiss = { selectedTrack = null },
             onRemoveFromPlaylistClick = {
-                onRemoveTrack(track.id)
+                onRemoveTrack(item.track.id)
+                selectedTrack = null
             },
         )
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SpotifyPlaylistHeader(
-    playlistTitle: String,
-    playlistDescription: String?,
-    coverUri: String?,
-    tracksCount: Int,
-    collapseFraction: Float,
+private fun PlaylistTopBar(
+    title: String,
+    showTitle: Boolean,
+    canPlayAll: Boolean,
+    onBackClick: () -> Unit,
     onPlayAll: () -> Unit,
+    onAddTracksClick: () -> Unit,
+) {
+    val targetContainerColor = if (showTitle) {
+        MaterialTheme.colorScheme.surfaceContainerHighest
+    } else {
+        Color.Transparent
+    }
+
+    val animatedContainerColor by animateColorAsState(
+        targetValue = targetContainerColor,
+        label = "topBarContainerColor",
+    )
+
+    TopAppBar(
+        title = {
+            AnimatedVisibility(visible = showTitle) {
+                Text(
+                    text = title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+        navigationIcon = {
+            IconButton(onClick = onBackClick) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.cd_navigate_back),
+                )
+            }
+        },
+        actions = {
+            AnimatedVisibility(visible = showTitle && canPlayAll) {
+                IconButton(onClick = onPlayAll) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = stringResource(R.string.playlist_play_all),
+                    )
+                }
+            }
+            AnimatedVisibility(visible = showTitle) {
+                IconButton(onClick = onAddTracksClick) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = stringResource(R.string.playlist_add_tracks),
+                    )
+                }
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = animatedContainerColor,
+            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        ),
+    )
+}
+
+private fun LazyListScope.playlistTrackItems(
+    tracks: List<TrackUiModel>,
+    currentTrackId: String?,
+    isPlaying: Boolean,
+    onTrackClick: (TrackUiModel) -> Unit,
+    onTrackMoreClick: (TrackUiModel) -> Unit,
+) {
+    itemsIndexed(
+        items = tracks,
+        key = { _, item -> item.track.id },
+    ) { index, item ->
+        val track = item.track
+
+        TrackRow(
+            trackNumber = index + 1,
+            title = track.title,
+            subtitle = item.artistName,
+            coverUrl = track.coverUrl,
+            isPlaying = track.id == currentTrackId && isPlaying,
+            onClick = { onTrackClick(item) },
+            onMoreClick = { onTrackMoreClick(item) },
+        )
+    }
+}
+
+@Composable
+private fun PlaylistEmptyState(
+    onAddTracksClick: () -> Unit,
+    minHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val coverScale = (1f - 0.12f * collapseFraction).coerceIn(0.85f, 1f)
-    val coverAlpha = (1f - 0.35f * collapseFraction).coerceIn(0.55f, 1f)
+    val dimensions = MaterialTheme.dimensions
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = minHeight)
+            .padding(
+                horizontal = dimensions.spacingLarge,
+                vertical = dimensions.spacingLarge,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(dimensions.spacingMedium),
+        ) {
+            Text(
+                text = stringResource(R.string.playlist_empty_tracks),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Button(onClick = onAddTracksClick) {
+                Text(text = stringResource(R.string.playlist_add_tracks))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaylistHeroHeader(
+    title: String,
+    coverUrl: String?,
+    tracksCount: Int,
+    hasTracks: Boolean,
+    onPlayAll: () -> Unit,
+    onAddTracksClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val dimensions = MaterialTheme.dimensions
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f),
-                        MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
-                ),
-            )
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(
+                horizontal = dimensions.spacingMedium,
+                vertical = dimensions.spacingMedium,
+            ),
+        verticalArrangement = Arrangement.spacedBy(dimensions.spacingMedium),
     ) {
-        Box(
-            modifier = Modifier
-                .size(168.dp)
-                .align(Alignment.CenterHorizontally)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center,
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(dimensions.spacingMedium),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (!coverUri.isNullOrBlank()) {
-                AsyncImage(
-                    model = coverUri,
-                    contentDescription = playlistTitle,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding((168.dp * (1f - coverScale)) / 2f),
-                    contentScale = ContentScale.Crop,
-                    alpha = coverAlpha,
-                )
-            } else {
-                Text(
-                    text = playlistTitle.take(1).uppercase(),
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+            PlaylistCover(
+                title = title,
+                coverUrl = coverUrl,
+            )
 
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (!playlistDescription.isNullOrBlank()) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Text(
-                    text = playlistDescription,
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = pluralStringResource(
+                        id = R.plurals.playlist_tracks_count,
+                        count = tracksCount,
+                        tracksCount,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(
-                text = "Треков: $tracksCount",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
         }
 
-        if (tracksCount > 0) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FilledIconButton(
-                    onClick = onPlayAll,
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = "Воспроизвести плейлист",
-                    )
-                }
+        if (hasTracks) {
+            PlaylistHeroActions(
+                onPlayAll = onPlayAll,
+                onAddTracksClick = onAddTracksClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlaylistCover(
+    title: String,
+    coverUrl: String?,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.size(COVER_SIZE),
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        tonalElevation = 4.dp,
+    ) {
+        if (!coverUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = coverUrl,
+                contentDescription = title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Rounded.MusicNote,
+                    contentDescription = null,
+                    modifier = Modifier.size(COVER_PLACEHOLDER_ICON_SIZE),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun PlaylistHeroActions(
+    onPlayAll: () -> Unit,
+    onAddTracksClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val dimensions = MaterialTheme.dimensions
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(dimensions.spacingSmall),
+    ) {
+        Button(
+            onClick = onPlayAll,
+            modifier = Modifier.weight(1f),
+        ) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+            Spacer(Modifier.width(BUTTON_ICON_GAP))
+            Text(stringResource(R.string.playlist_play_all))
+        }
+        OutlinedButton(onClick = onAddTracksClick) {
+            Icon(Icons.Default.Add, contentDescription = null)
+            Spacer(Modifier.width(BUTTON_ICON_GAP))
+            Text(stringResource(R.string.playlist_add_tracks))
         }
     }
 }

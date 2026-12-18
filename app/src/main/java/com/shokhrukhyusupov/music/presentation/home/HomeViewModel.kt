@@ -3,8 +3,10 @@ package com.shokhrukhyusupov.music.presentation.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shokhrukhyusupov.music.domain.model.Track
+import com.shokhrukhyusupov.music.domain.repository.ArtistRepository
 import com.shokhrukhyusupov.music.domain.repository.TrackRepository
 import com.shokhrukhyusupov.music.playback.PlaybackController
+import com.shokhrukhyusupov.music.presentation.model.TrackUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +18,7 @@ import javax.inject.Inject
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val trackRepository: TrackRepository,
+    private val artistRepository: ArtistRepository,
     private val playbackController: PlaybackController,
 ) : ViewModel() {
 
@@ -30,13 +33,30 @@ class HomeViewModel @Inject constructor(
 
     fun loadTracks() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(isLoading = true, errorMessage = null)
+            }
 
-            trackRepository.getTracks()
+            val tracksResult = trackRepository.getTracks()
+
+            tracksResult
                 .onSuccess { tracks ->
+                    val artists = artistRepository.getArtists()
+                        .getOrDefault(emptyList())
+
+                    val artistMap = artists.associateBy { it.id }
+
+                    val trackUiModels = tracks.map { track ->
+                        TrackUiModel(
+                            track = track,
+                            artistName = artistMap[track.artistId]?.name
+                                ?: "Неизвестный исполнитель",
+                        )
+                    }
+
                     _uiState.update {
                         it.copy(
-                            tracks = tracks,
+                            tracks = trackUiModels,
                             isLoading = false,
                             errorMessage = null,
                         )
@@ -46,7 +66,8 @@ class HomeViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = error.message ?: "Не удалось загрузить треки",
+                            errorMessage = error.message
+                                ?: "Не удалось загрузить треки",
                         )
                     }
                 }
@@ -54,8 +75,10 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onTrackClick(track: Track) {
-        val currentTracks = _uiState.value.tracks
+        val currentTracks = _uiState.value.tracks.map { it.track }
+
         if (currentTracks.isEmpty()) return
+
         playbackController.onTrackClicked(
             track = track,
             playlist = currentTracks,

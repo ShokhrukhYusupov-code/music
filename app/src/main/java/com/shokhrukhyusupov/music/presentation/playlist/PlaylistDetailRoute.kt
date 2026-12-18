@@ -1,29 +1,65 @@
 package com.shokhrukhyusupov.music.presentation.playlist
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 
 @Composable
 fun PlaylistDetailRoute(
     onBackClick: () -> Unit,
+    onAddTracksClick: (playlistId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PlaylistDetailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
 
-    PlaylistDetailScreen(
-        uiState = uiState,
-        onBackClick = onBackClick,
-        onRetry = viewModel::loadPlaylistDetails,
-        onShowAddTrackDialog = viewModel::showAddTrackDialog,
-        onAddTrack = viewModel::addTrack,
-        onRemoveTrack = viewModel::removeTrack,
-        onPlayAll = viewModel::playAll,
-        onTrackClick = viewModel::onTrackClick,
-        onConsumeError = viewModel::consumeErrorMessage,
-        modifier = modifier,
-    )
+    val errorMessage = (uiState as? PlaylistDetailUiState.Success)?.errorMessage
+
+    LaunchedEffect(errorMessage) {
+        if (errorMessage != null) {
+            snackbarHostState.showSnackbar(errorMessage)
+            viewModel.consumeErrorMessage()
+        }
+    }
+
+    when (val state = uiState) {
+        is PlaylistDetailUiState.Loading -> {
+            PlaylistDetailLoadingScreen(
+                onBackClick = onBackClick,
+                modifier = modifier,
+            )
+        }
+
+        is PlaylistDetailUiState.Error -> {
+            PlaylistDetailErrorScreen(
+                message = state.message,
+                onBackClick = onBackClick,
+                onRetry = viewModel::loadPlaylistDetails,
+                modifier = modifier,
+            )
+        }
+
+        is PlaylistDetailUiState.Success -> {
+            PlaylistDetailScreen(
+                modifier = modifier,
+                title = state.playlist.title,
+                coverUri = state.playlist.coverUri,
+                tracks = state.tracks,
+                currentTrackId = state.currentTrackId,
+                isPlaying = state.isPlaying,
+                snackbarHostState = snackbarHostState,
+                onBackClick = onBackClick,
+                onAddTracksClick = { onAddTracksClick(state.playlist.id) },
+                onPlayAll = viewModel::playAll,
+                onTrackClick = { item -> viewModel.onTrackClick(item) },
+                onRemoveTrack = viewModel::removeTrack,
+            )
+        }
+    }
 }

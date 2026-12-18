@@ -20,11 +20,12 @@ import com.shokhrukhyusupov.music.core.ui.component.AppScaffold
 import com.shokhrukhyusupov.music.core.ui.component.track.TrackRow
 import com.shokhrukhyusupov.music.domain.model.Track
 import com.shokhrukhyusupov.music.playback.PlaybackErrorBanner
+import com.shokhrukhyusupov.music.presentation.model.TrackUiModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    tracks: List<Track>,
+    tracks: List<TrackUiModel>,
     onTrackClick: (Track) -> Unit,
     modifier: Modifier = Modifier,
     onOpenDrawer: () -> Unit = {},
@@ -52,13 +53,10 @@ fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
         ) {
             if (errorMessage != null) {
-                PlaybackErrorBanner(
-                    message = errorMessage,
-                    onDismiss = onDismissError,
-                )
+                PlaybackErrorBanner(message = errorMessage, onDismiss = onDismissError)
             }
 
             LazyColumn(
@@ -66,14 +64,16 @@ fun HomeScreen(
             ) {
                 items(
                     items = tracks,
-                    key = { it.id },
-                ) { track ->
+                    key = { it.track.id },
+                ) { item ->
                     TrackRow(
-                        title = track.title,
-                        subtitle = track.artistId,
-                        coverUrl = track.coverUrl,
-                        onClick = { onTrackClick(track) },
-                        isPlaying = isPlaying && track.id == currentTrackId,
+                        title = item.track.title,
+                        subtitle = item.artistName,
+                        coverUrl = item.track.coverUrl,
+                        onClick = {
+                            onTrackClick(item.track)
+                        },
+                        isPlaying = isPlaying && item.track.id == currentTrackId,
                     )
                 }
             }
