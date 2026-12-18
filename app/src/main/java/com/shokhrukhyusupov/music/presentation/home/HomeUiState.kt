@@ -1,9 +1,9 @@
 package com.shokhrukhyusupov.music.presentation.home
 
-import com.shokhrukhyusupov.music.domain.model.Track
+import com.shokhrukhyusupov.music.presentation.model.TrackUiModel
 
 data class HomeUiState(
-    val tracks: List<Track> = emptyList(),
+    val tracks: List<TrackUiModel> = emptyList(),
     val currentTrackId: String? = null,
     val isPlaying: Boolean = false,
     val isLoading: Boolean = false,

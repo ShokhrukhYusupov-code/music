@@ -24,7 +24,8 @@ fun MainShell(
     onOpenDrawer: () -> Unit,
     onCloseDrawer: () -> Unit,
     onTabClick: (AppRoute.Main) -> Unit,
-    onDrawerRouteClick: (AppRoute.Main) -> Unit
+    onDrawerRouteClick: (AppRoute.Main) -> Unit,
+    onAddTracksClick: (String) -> Unit,
 ) {
     BackHandler(enabled = drawerState.isOpen) {
         onCloseDrawer()
@@ -54,13 +55,12 @@ fun MainShell(
                 mainGraph(
                     onOpenDrawer = onOpenDrawer,
                     onPlaylistClick = { playlistId ->
-                        navController.navigate(
-                            AppRoute.Main.PlaylistDetailRoute(playlistId = playlistId)
-                        )
+                        navController.navigate(AppRoute.Main.PlaylistDetailRoute(playlistId))
                     },
                     onBackFromPlaylist = {
                         navController.popBackStack()
                     },
+                    onAddTracksClick = onAddTracksClick,
                 )
             }
         }

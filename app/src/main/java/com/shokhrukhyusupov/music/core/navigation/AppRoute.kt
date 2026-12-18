@@ -9,6 +9,9 @@ sealed interface AppRoute {
     data object Login : AppRoute
 
     @Serializable
+    data class AddTracksToPlaylist(val playlistId: String) : AppRoute
+
+    @Serializable
     sealed interface Main : AppRoute {
 
         @Serializable
@@ -30,8 +33,6 @@ sealed interface AppRoute {
         data object Settings : Main
 
         @Serializable
-        data class PlaylistDetailRoute(val playlistId: String)
-
+        data class PlaylistDetailRoute(val playlistId: String) : Main
     }
-
 }

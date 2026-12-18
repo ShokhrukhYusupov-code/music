@@ -28,6 +28,18 @@
     <string name="track_action_add_to_queue">Добавить в очередь</string>
     <string name="track_action_go_to_album">Перейти к альбому</string>
     <string name="track_action_go_to_artist">Перейти к исполнителю</string>
+    <plurals name="playlist_tracks_count">
+        <item quantity="one">%d трек</item>
+        <item quantity="few">%d трека</item>
+        <item quantity="many">%d треков</item>
+        <item quantity="other">%d треков</item>
+    </plurals>
+    <string name="playlist_play_all">Воспроизвести</string>
+
+    <!-- Playlist Detail Screen -->
+    <string name="cd_navigate_back">Назад</string>
+    <string name="playlist_empty_tracks">В плейлисте пока нет треков</string>
+    <string name="playlist_add_tracks">Добавить треки</string>
 
     <!-- Settings Screen -->
     <string name="settings_screen_title">Настройки</string>

@@ -28,6 +28,16 @@
     <string name="track_action_add_to_queue">Add to queue</string>
     <string name="track_action_go_to_album">Go to album</string>
     <string name="track_action_go_to_artist">Go to artist</string>
+    <plurals name="playlist_tracks_count">
+        <item quantity="one">%d track</item>
+        <item quantity="other">%d tracks</item>
+    </plurals>
+    <string name="playlist_play_all">Play</string>
+
+    <!-- Playlist Detail Screen -->
+    <string name="cd_navigate_back">Back</string>
+    <string name="playlist_empty_tracks">No tracks in this playlist yet</string>
+    <string name="playlist_add_tracks">Add tracks</string>
 
     <!-- Settings Screen -->
     <string name="settings_screen_title">Settings</string>

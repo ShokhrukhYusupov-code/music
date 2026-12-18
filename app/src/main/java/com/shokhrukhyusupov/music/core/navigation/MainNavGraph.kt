@@ -13,6 +13,7 @@ fun NavGraphBuilder.mainGraph(
     onOpenDrawer: () -> Unit,
     onPlaylistClick: (String) -> Unit,
     onBackFromPlaylist: () -> Unit,
+    onAddTracksClick: (String) -> Unit,
 ) {
     composable<AppRoute.Main.Home> {
         HomeRoute(
@@ -41,6 +42,7 @@ fun NavGraphBuilder.mainGraph(
     composable<AppRoute.Main.PlaylistDetailRoute> {
         PlaylistDetailRoute(
             onBackClick = onBackFromPlaylist,
+            onAddTracksClick = onAddTracksClick,
         )
     }
 }
