@@ -21,6 +21,14 @@
     <string name="dialog_done">Tayyor</string>
     <string name="track_actions">Trek amallari</string>
 
+    <!-- player components-->
+    <string name="player_play">Ijro etish</string>
+    <string name="player_pause">Pauza</string>
+    <string name="player_previous">Oldingi trek</string>
+    <string name="player_next">Keyingi trek</string>
+    <string name="player_shuffle">Aralashtirish</string>
+    <string name="player_repeat">Takrorlash</string>
+
     <!-- track actions -->
     <string name="track_action_share">Ulashish</string>
     <string name="track_action_add_to_playlist">Pleylistga qo‘shish</string>

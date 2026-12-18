@@ -34,6 +34,14 @@
     </plurals>
     <string name="playlist_play_all">Play</string>
 
+    <!-- player components-->
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_previous">Previous track</string>
+    <string name="player_next">Next track</string>
+    <string name="player_shuffle">Shuffle</string>
+    <string name="player_repeat">Repeat</string>
+
     <!-- Playlist Detail Screen -->
     <string name="cd_navigate_back">Back</string>
     <string name="playlist_empty_tracks">No tracks in this playlist yet</string>

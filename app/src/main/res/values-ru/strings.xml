@@ -36,6 +36,14 @@
     </plurals>
     <string name="playlist_play_all">Воспроизвести</string>
 
+    <!-- player components-->
+    <string name="player_play">Воспроизвести</string>
+    <string name="player_pause">Пауза</string>
+    <string name="player_previous">Предыдущий трек</string>
+    <string name="player_next">Следующий трек</string>
+    <string name="player_shuffle">Перемешать</string>
+    <string name="player_repeat">Повтор</string>
+
     <!-- Playlist Detail Screen -->
     <string name="cd_navigate_back">Назад</string>
     <string name="playlist_empty_tracks">В плейлисте пока нет треков</string>
