@@ -1,0 +1,113 @@
+package com.shokhrukhyusupov.music.presentation.player
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.shokhrukhyusupov.music.R
+import com.shokhrukhyusupov.music.core.ui.component.AppScaffold
+import com.shokhrukhyusupov.music.core.ui.component.player.PlayerArtwork
+import com.shokhrukhyusupov.music.core.ui.component.player.PlayerControls
+import com.shokhrukhyusupov.music.core.ui.component.player.PlayerSeekBar
+import com.shokhrukhyusupov.music.core.ui.component.player.PlayerTrackInfo
+import com.shokhrukhyusupov.music.core.ui.component.player.PlayerUiState
+import com.shokhrukhyusupov.music.core.ui.theme.dimensions
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlayerScreen(
+    state: PlayerUiState,
+    snackbarHostState: SnackbarHostState,
+    onBackClick: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onPreviousClick: () -> Unit,
+    onNextClick: () -> Unit,
+    onSeekTo: (Long) -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val track = state.currentTrack
+    val dimensions = MaterialTheme.dimensions
+
+    AppScaffold(
+        modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        topBar = {
+            TopAppBar(
+                title = { Text(text = stringResource(R.string.player_now_playing)) },
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = stringResource(R.string.cd_navigate_back),
+                        )
+                    }
+                },
+            )
+        },
+    ) { paddingValues ->
+        if (track == null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.player_nothing_playing),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            return@AppScaffold
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(horizontal = dimensions.spacingLarge),
+            verticalArrangement = Arrangement.SpaceEvenly,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            PlayerArtwork(
+                title = track.track.title,
+                coverUrl = track.track.coverUrl,
+            )
+            PlayerTrackInfo(
+                title = track.track.title,
+                artist = track.artistName,
+            )
+            PlayerSeekBar(
+                progressMs = state.progressMs,
+                durationMs = state.durationMs,
+                onSeekTo = onSeekTo,
+            )
+            PlayerControls(
+                isPlaying = state.isPlaying,
+                shuffleEnabled = state.shuffleEnabled,
+                repeatMode = state.repeatMode,
+                onTogglePlayPause = onTogglePlayPause,
+                onPreviousClick = onPreviousClick,
+                onNextClick = onNextClick,
+                onToggleShuffle = onToggleShuffle,
+                onCycleRepeat = onCycleRepeat,
+            )
+        }
+    }
+}

@@ -47,6 +47,10 @@
     <string name="playlist_empty_tracks">Pleylistda hozircha treklar yo‘q</string>
     <string name="playlist_add_tracks">Trek qo‘shish</string>
 
+    <!-- Player Screen -->
+    <string name="player_now_playing">Ijro etilmoqda</string>
+    <string name="player_nothing_playing">Hech narsa ijro etilmayapti</string>
+
     <!-- Settings Screen -->
     <string name="settings_screen_title">Sozlamalar</string>
 
