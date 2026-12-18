@@ -49,6 +49,10 @@
     <string name="playlist_empty_tracks">В плейлисте пока нет треков</string>
     <string name="playlist_add_tracks">Добавить треки</string>
 
+    <!-- Player Screen -->
+    <string name="player_now_playing">Сейчас играет</string>
+    <string name="player_nothing_playing">Ничего не воспроизводится</string>
+
     <!-- Settings Screen -->
     <string name="settings_screen_title">Настройки</string>
 

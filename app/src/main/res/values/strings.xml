@@ -47,6 +47,10 @@
     <string name="playlist_empty_tracks">No tracks in this playlist yet</string>
     <string name="playlist_add_tracks">Add tracks</string>
 
+    <!-- Player Screen -->
+    <string name="player_now_playing">Now playing</string>
+    <string name="player_nothing_playing">Nothing is playing</string>
+
     <!-- Settings Screen -->
     <string name="settings_screen_title">Settings</string>
 
