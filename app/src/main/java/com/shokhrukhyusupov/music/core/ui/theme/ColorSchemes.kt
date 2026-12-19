@@ -42,7 +42,7 @@ val DarkColorScheme = darkColorScheme(
     surface = Color(0xFF191919),
     surfaceContainer = Color(0xFF191919),
     surfaceContainerLow= Color(0xFF191919),
-    surfaceContainerHigh = Color(0xFF191919),
+    surfaceContainerHigh = Color(0xFF222222),
     secondaryContainer = Color(0xFF164D3D),
 
     onSecondaryContainer = Color(0xFFB9EEDB),

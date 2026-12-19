@@ -368,7 +368,7 @@ private fun PlaylistCover(
 ) {
     Surface(
         modifier = modifier.size(COVER_SIZE),
-        shape = MaterialTheme.shapes.small,
+        shape = MaterialTheme.shapes.extraSmall,
         color = MaterialTheme.colorScheme.surfaceVariant,
         tonalElevation = 4.dp,
     ) {

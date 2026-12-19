@@ -19,11 +19,11 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shokhrukhyusupov.music.core.locale.AppLanguageManager
-import com.shokhrukhyusupov.music.domain.managers.SessionState
-import com.shokhrukhyusupov.music.presentation.main.MainViewModel
 import com.shokhrukhyusupov.music.core.navigation.AppNavHost
 import com.shokhrukhyusupov.music.core.navigation.AppRoute
+import com.shokhrukhyusupov.music.domain.managers.SessionState
 import com.shokhrukhyusupov.music.presentation.App
+import com.shokhrukhyusupov.music.presentation.main.MainViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -32,18 +32,15 @@ class MainActivity : ComponentActivity() {
         val savedLanguage = AppLanguageManager.readSavedLanguageSync(newBase)
         super.attachBaseContext(AppLanguageManager.wrapContext(newBase, savedLanguage))
     }
+
     private val viewModel: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val transparentArgb = Color.Transparent.toArgb()
+
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(
-                lightScrim = Color.Transparent.toArgb(),
-                darkScrim = Color.Transparent.toArgb()
-            ),
-            navigationBarStyle = SystemBarStyle.auto(
-                lightScrim = Color.Transparent.toArgb(),
-                darkScrim = Color.Transparent.toArgb()
-            )
+            statusBarStyle = SystemBarStyle.dark(transparentArgb),
+            navigationBarStyle = SystemBarStyle.dark(transparentArgb),
         )
 
         val splashScreen = installSplashScreen()

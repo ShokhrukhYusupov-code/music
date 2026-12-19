@@ -7,9 +7,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 fun LibraryRoute(
     viewModel: LibraryViewModel = hiltViewModel(),
     onPlaylistClick: (String) -> Unit,
+    onOpenDrawer: () -> Unit = {}
 ) {
     LibraryScreen(
         viewModel = viewModel,
-        onPlaylistClick = onPlaylistClick
+        onPlaylistClick = onPlaylistClick,
+        onOpenDrawer = onOpenDrawer
     )
 }
