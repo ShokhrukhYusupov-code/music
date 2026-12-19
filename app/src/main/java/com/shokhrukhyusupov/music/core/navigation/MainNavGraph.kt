@@ -28,6 +28,7 @@ fun NavGraphBuilder.mainGraph(
     composable<AppRoute.Main.Library> {
         LibraryRoute(
             onPlaylistClick = onPlaylistClick,
+            onOpenDrawer = onOpenDrawer,
         )
     }
 

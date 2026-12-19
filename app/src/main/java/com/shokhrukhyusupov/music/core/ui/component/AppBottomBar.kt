@@ -2,6 +2,7 @@ package com.shokhrukhyusupov.music.core.ui.component
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.Home
@@ -64,7 +65,10 @@ fun AppBottomBar(
     modifier: Modifier = Modifier,
     items: List<BottomNavItem> = BottomNavItem.items
 ) {
-    NavigationBar(modifier = modifier) {
+    NavigationBar(
+        modifier = modifier,
+        windowInsets = WindowInsets.navigationBars,
+    ) {
         items.forEach { item ->
             val selected = selectedRoute == item.route
 
