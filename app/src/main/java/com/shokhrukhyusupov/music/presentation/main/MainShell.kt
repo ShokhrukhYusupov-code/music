@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination
 import androidx.navigation.NavHostController
@@ -18,6 +19,24 @@ import com.shokhrukhyusupov.music.core.ui.component.AppScaffold
 import com.shokhrukhyusupov.music.core.ui.component.player.MiniPlayerBar
 import com.shokhrukhyusupov.music.core.ui.component.player.PlayerUiState
 
+/** Действия навигации оболочки. */
+@Immutable
+class MainShellActions(
+    val onOpenDrawer: () -> Unit,
+    val onCloseDrawer: () -> Unit,
+    val onTabClick: (AppRoute.Main) -> Unit,
+    val onDrawerRouteClick: (AppRoute.Main) -> Unit,
+    val onAddTracksClick: (String) -> Unit,
+)
+
+/** Действия мини-плеера. */
+@Immutable
+class MiniPlayerActions(
+    val onOpenFullPlayer: () -> Unit,
+    val onTogglePlayPause: () -> Unit,
+    val onNextTrackClick: () -> Unit,
+)
+
 @Composable
 fun MainShell(
     navController: NavHostController,
@@ -25,40 +44,30 @@ fun MainShell(
     currentDestination: NavDestination?,
     selectedTab: AppRoute.Main,
     isDrawerGesturesEnabled: Boolean,
-    playerState: PlayerUiState = PlayerUiState(),
-    onOpenDrawer: () -> Unit,
-    onCloseDrawer: () -> Unit,
-    onTabClick: (AppRoute.Main) -> Unit,
-    onDrawerRouteClick: (AppRoute.Main) -> Unit,
-    onAddTracksClick: (String) -> Unit,
-    onOpenFullPlayer: () -> Unit = {},
-    onTogglePlayPause: () -> Unit = {},
-    onNextTrackClick: () -> Unit = {},
+    playerState: PlayerUiState,
+    actions: MainShellActions,
+    playerActions: MiniPlayerActions,
 ) {
-    BackHandler(enabled = drawerState.isOpen) {
-        onCloseDrawer()
-    }
+    BackHandler(enabled = drawerState.isOpen, onBack = actions.onCloseDrawer)
 
     AppDrawer(
         drawerState = drawerState,
         currentDestination = currentDestination,
         gesturesEnabled = isDrawerGesturesEnabled,
-        onOpenRoute = onDrawerRouteClick
+        onOpenRoute = actions.onDrawerRouteClick,
     ) {
         AppScaffold(
             bottomBar = {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     MiniPlayerBar(
                         state = playerState,
-                        onOpenFullPlayer = onOpenFullPlayer,
-                        onTogglePlayPause = onTogglePlayPause,
-                        onNextClick = onNextTrackClick,
+                        onOpenFullPlayer = playerActions.onOpenFullPlayer,
+                        onTogglePlayPause = playerActions.onTogglePlayPause,
+                        onNextClick = playerActions.onNextTrackClick,
                     )
                     AppBottomBar(
                         selectedRoute = selectedTab,
-                        onItemClick = { item ->
-                            onTabClick(item.route)
-                        }
+                        onItemClick = { item -> actions.onTabClick(item.route) },
                     )
                 }
             }
@@ -66,17 +75,15 @@ fun MainShell(
             NavHost(
                 navController = navController,
                 startDestination = AppRoute.Main.Home,
-                modifier = Modifier.padding(innerPadding)
+                modifier = Modifier.padding(innerPadding),
             ) {
                 mainGraph(
-                    onOpenDrawer = onOpenDrawer,
+                    onOpenDrawer = actions.onOpenDrawer,
                     onPlaylistClick = { playlistId ->
                         navController.navigate(AppRoute.Main.PlaylistDetailRoute(playlistId))
                     },
-                    onBackFromPlaylist = {
-                        navController.popBackStack()
-                    },
-                    onAddTracksClick = onAddTracksClick,
+                    onBackFromPlaylist = { navController.popBackStack() },
+                    onAddTracksClick = actions.onAddTracksClick,
                 )
             }
         }
