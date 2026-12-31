@@ -102,7 +102,6 @@ internal fun LibraryPlaylists(
             message = stringResource(when {
                 singleFolder -> R.string.folder_empty
                 singleFilter == LibraryTab.DOWNLOADED.name -> R.string.no_downloads
-                singleFilter == LibraryTab.ALBUMS.name -> R.string.no_albums
                 else -> R.string.no_results
             }),
             actionLabel = stringResource(when {

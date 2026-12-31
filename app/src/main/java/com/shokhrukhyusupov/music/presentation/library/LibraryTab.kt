@@ -9,6 +9,5 @@ enum class LibraryTab(@androidx.annotation.StringRes val label: Int) {
     ARTISTS(R.string.device_artists),
     FOLDERS(R.string.device_folders),
     MIXES(R.string.device_mixes),
-    ALBUMS(R.string.tab_albums),
     DOWNLOADED(R.string.tab_downloaded),
 }

@@ -27,7 +27,7 @@ class DevicePlaylistsTest {
     @Test fun hiddenGroupsDoNotLeakIntoUnfilteredLibrary() {
         val visible = groups(hidden = setOf("FOLDERS", "ARTISTS"))
         assertTrue(visible.none { it.type == LibraryTab.ARTISTS || it.type == LibraryTab.FOLDERS })
-        assertTrue(visible.any { it.type == LibraryTab.ALBUMS })
+        assertTrue(visible.any { it.type == LibraryTab.DOWNLOADED })
         assertEquals(groups(LibraryTab.MIXES), visible.filter { it.type == LibraryTab.MIXES })
     }
 

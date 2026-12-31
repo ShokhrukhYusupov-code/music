@@ -8,19 +8,19 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class TabOrderTest {
-    private val ids = listOf("folder", "PLAYLISTS", "ALBUMS", "DOWNLOADED")
+    private val ids = listOf("folder", "PLAYLISTS", "ARTISTS", "DOWNLOADED")
 
     @Test
     fun moveInBothDirectionsPreservesTheOthers() {
         val moved = ids.moveTab(0, 3)
-        assertEquals(listOf("PLAYLISTS", "ALBUMS", "DOWNLOADED", "folder"), moved)
+        assertEquals(listOf("PLAYLISTS", "ARTISTS", "DOWNLOADED", "folder"), moved)
         assertEquals(ids, moved.moveTab(3, 0))
     }
 
     @Test
     fun mergeKeepsSavedOrderWhenFoldersChange() {
-        val saved = listOf("ALBUMS", "deleted", "PLAYLISTS", "ALBUMS", "DOWNLOADED")
-        assertEquals(listOf("folder", "ALBUMS", "PLAYLISTS", "DOWNLOADED"), orderedTabs(ids, saved))
+        val saved = listOf("ARTISTS", "ALBUMS", "PLAYLISTS", "ARTISTS", "DOWNLOADED")
+        assertEquals(listOf("folder", "ARTISTS", "PLAYLISTS", "DOWNLOADED"), orderedTabs(ids, saved))
         assertEquals(ids, orderedTabs(ids, emptyList()))
     }
 
@@ -37,11 +37,11 @@ class TabOrderTest {
     @Test
     fun filtersMoveInSelectionOrderAndReturnToSavedSlots() {
         val saved = ids.moveTab(0, 2)
-        assertEquals(listOf("DOWNLOADED", "ALBUMS", "PLAYLISTS", "folder"),
-            pinnedTabs(saved, listOf("DOWNLOADED", "ALBUMS")))
-        assertEquals(listOf("ALBUMS", "PLAYLISTS", "folder", "DOWNLOADED"),
-            pinnedTabs(saved, listOf("ALBUMS")))
+        assertEquals(listOf("DOWNLOADED", "ARTISTS", "PLAYLISTS", "folder"),
+            pinnedTabs(saved, listOf("DOWNLOADED", "ARTISTS")))
+        assertEquals(listOf("ARTISTS", "PLAYLISTS", "folder", "DOWNLOADED"),
+            pinnedTabs(saved, listOf("ARTISTS")))
         assertEquals(saved, pinnedTabs(saved, emptyList()))
-        assertEquals(saved, pinnedTabs(saved, listOf("deleted", "PLAYLISTS", "PLAYLISTS")))
+        assertEquals(saved, pinnedTabs(saved, listOf("ALBUMS", "PLAYLISTS", "PLAYLISTS")))
     }
 }

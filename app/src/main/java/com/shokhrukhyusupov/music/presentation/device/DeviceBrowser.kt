@@ -114,7 +114,6 @@ internal fun DeviceGroupDetail(
         LibraryTab.PLAYLISTS -> stringResource(R.string.local_files)
         LibraryTab.DOWNLOADED -> stringResource(R.string.tab_downloaded)
         LibraryTab.MIXES -> mixNames[Mix.valueOf(id).ordinal - 1]
-        LibraryTab.ALBUMS -> members.firstOrNull()?.albumName ?: unknown
         else -> id
     }
     val tracks = remember(members, unknown) {
@@ -164,7 +163,6 @@ internal fun DeviceGroupDetail(
 
 internal fun Track.groupId(tab: LibraryTab, unknown: String): String = when (tab) {
     LibraryTab.ARTISTS -> artistName ?: unknown
-    LibraryTab.ALBUMS -> albumId
     LibraryTab.FOLDERS -> folder
     else -> error("Unsupported grouping: $tab")
 }

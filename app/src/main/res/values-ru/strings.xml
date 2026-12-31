@@ -100,7 +100,6 @@
     <string name="settings_logout_title">Выйти</string>
     <string name="settings_logout_subtitle">Завершить сеанс на этом устройстве</string>
     <string name="tab_playlists">Плейлисты</string>
-    <string name="tab_albums">Альбомы</string>
     <string name="tab_downloaded">Скачанные</string>
     <string name="tab_all">Все</string>
     <string name="tab_music">Музыка</string>
@@ -126,7 +125,6 @@
     <string name="folder_add_playlists">Добавить плейлисты</string>
     <string name="tab_reorder">Изменить порядок</string>
     <string name="tab_drag">Перетащите вкладки</string>
-    <string name="no_albums">Альбомов пока нет</string>
     <string name="no_downloads">Пока ничего не скачано</string>
     <string name="listen_guest">Слушать без входа</string>
     <string name="device_artists">Исполнители</string>

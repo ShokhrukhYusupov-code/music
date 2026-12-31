@@ -98,7 +98,6 @@
     <string name="settings_logout_title">Log Out</string>
     <string name="settings_logout_subtitle">End the session on this device</string>
     <string name="tab_playlists">Playlists</string>
-    <string name="tab_albums">Albums</string>
     <string name="tab_downloaded">Downloaded</string>
     <string name="tab_all">All</string>
     <string name="tab_music">Music</string>
@@ -124,7 +123,6 @@
     <string name="folder_add_playlists">Add playlists</string>
     <string name="tab_reorder">Change order</string>
     <string name="tab_drag">Drag tabs to reorder</string>
-    <string name="no_albums">No albums yet</string>
     <string name="no_downloads">No downloads yet</string>
     <string name="listen_guest">Listen without signing in</string>
     <string name="device_artists">Artists</string>

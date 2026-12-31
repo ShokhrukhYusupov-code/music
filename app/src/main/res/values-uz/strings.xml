@@ -98,7 +98,6 @@
     <string name="settings_logout_title">Chiqish</string>
     <string name="settings_logout_subtitle">Ushbu qurilmada seansni yakunlash</string>
     <string name="tab_playlists">Pleylistlar</string>
-    <string name="tab_albums">Albomlar</string>
     <string name="tab_downloaded">Yuklangan</string>
     <string name="tab_all">Barchasi</string>
     <string name="tab_music">Musiqa</string>
@@ -124,7 +123,6 @@
     <string name="folder_add_playlists">Pleylist qo‘shish</string>
     <string name="tab_reorder">Tartibni o‘zgartirish</string>
     <string name="tab_drag">Varaqlarni suring</string>
-    <string name="no_albums">Hali albomlar yo‘q</string>
     <string name="no_downloads">Hali hech narsa yuklanmagan</string>
     <string name="listen_guest">Kirmasdan tinglash</string>
     <string name="device_artists">Ijrochilar</string>

@@ -41,9 +41,8 @@ internal fun devicePlaylists(
                     add(row(mix.name, mixNames[index], tracks.mix(mix, history, now)))
                 }
             }
-            else -> addAll(tracks.groupBy { it.groupId(type, unknown) }.map { (id, songs) ->
-                val title = if (type == LibraryTab.ALBUMS) songs.first().albumName ?: unknown else id
-                row(id, title, songs)
+            LibraryTab.ARTISTS, LibraryTab.FOLDERS -> addAll(tracks.groupBy { it.groupId(type, unknown) }.map { (id, songs) ->
+                row(id, id, songs)
             }.sortedBy { it.title.lowercase() })
         }
     }
