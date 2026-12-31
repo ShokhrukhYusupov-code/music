@@ -97,4 +97,102 @@
     <string name="settings_version_privacy_subtitle">%1$s • Maxfiylik siyosati</string>
     <string name="settings_logout_title">Chiqish</string>
     <string name="settings_logout_subtitle">Ushbu qurilmada seansni yakunlash</string>
+    <string name="tab_playlists">Pleylistlar</string>
+    <string name="tab_albums">Albomlar</string>
+    <string name="tab_downloaded">Yuklangan</string>
+    <string name="tab_all">Barchasi</string>
+    <string name="tab_music">Musiqa</string>
+    <string name="tab_podcasts">Podkastlar</string>
+    <string name="tab_audiobooks">Audiokitoblar</string>
+    <string name="playlist_label">Pleylist</string>
+    <string name="create_playlist">Pleylist yaratish</string>
+    <string name="login_failed">Telefon raqami yoki parol noto‘g‘ri</string>
+    <string name="folder_new">Yangi varaq</string>
+    <string name="folder_edit">Varaqni sozlash</string>
+    <string name="folder_name">Varaq nomi</string>
+    <string name="folder_save">Saqlash</string>
+    <string name="folder_count">Tanlangan pleylistlar: %1$d</string>
+    <string name="folder_duplicate">Bu nom band</string>
+    <string name="folder_delete">Varaqni o‘chirish</string>
+    <string name="folder_confirm">«%1$s» varag‘i o‘chirilsinmi? Pleylistlar kutubxonada qoladi.</string>
+    <string name="folder_empty">Bu varaqda hali pleylistlar yo‘q</string>
+    <string name="folder_error">O‘zgarishlar saqlanmadi</string>
+    <string name="library_retry">Qayta urinish</string>
+    <string name="library_empty">Hali pleylistlar yo‘q</string>
+    <string name="folder_add_playlists">Pleylist qo‘shish</string>
+    <string name="tab_reorder">Tartibni o‘zgartirish</string>
+    <string name="tab_drag">Varaqlarni suring</string>
+    <string name="no_albums">Hali albomlar yo‘q</string>
+    <string name="no_downloads">Hali hech narsa yuklanmagan</string>
+    <string name="show_playlists">Pleylistlarni ko‘rsatish</string>
+    <string name="listen_guest">Kirmasdan tinglash</string>
+    <string name="device_tracks">Treklar</string>
+    <string name="device_artists">Ijrochilar</string>
+    <string name="device_folders">Jildlar</string>
+    <string name="device_favorites">Sevimlilar</string>
+    <string name="device_mixes">To‘plamlar</string>
+    <string name="device_music">Qurilmadagi musiqa</string>
+    <string name="device_refresh">Qayta skanerlash</string>
+    <string name="device_settings">Skanerlash, jildlar va varaqlar</string>
+    <string name="scan_failed">Kutubxona yangilanmadi</string>
+    <string name="audio_description">Telefondagi musiqani tinglash uchun audioga ruxsat bering. Fayllar qurilmada qoladi.</string>
+    <string name="audio_allow">Ruxsat berish</string>
+    <string name="audio_app_settings">Ilova sozlamalari</string>
+    <string name="no_device_music">Musiqa topilmadi. Jild va filtrlarni tekshiring.</string>
+    <string name="device_unknown">Noma’lum</string>
+    <string name="device_sort">Saralash</string>
+    <string name="no_favorites">Trek yonidagi yurakni bosing</string>
+    <string name="no_results">Mos trek topilmadi</string>
+    <string name="favorite">Sevimlilarga qo‘shish</string>
+    <string name="unfavorite">Sevimlilardan olib tashlash</string>
+    <string name="visible_tabs">Kutubxona varaqlari</string>
+    <string name="scan_folders">Skanerlanadigan jildlar</string>
+    <string-array name="device_mix_names">
+        <item>Yangi qo‘shilgan</item>
+        <item>Yaqinda tinglangan</item>
+        <item>Ko‘p tinglangan</item>
+        <item>30 kun tinglanmagan</item>
+        <item>Tinglanmagan</item>
+    </string-array>
+    <string-array name="device_sort">
+        <item>Standart</item>
+        <item>Nomi</item>
+        <item>Ijrochi</item>
+        <item>Yangilari avval</item>
+        <item>Davomiylik</item>
+    </string-array>
+    <string name="device_guest">Mehmon</string>
+    <string name="guest_login">Hisobga kirish</string>
+    <string name="queue_added">Navbatga qo‘shildi</string>
+    <string name="playlist_add_error">Trek qo‘shilmadi</string>
+    <string name="create_playlist_first">Avval kutubxonada pleylist yarating.</string>
+    <string name="track_playlist_added">“%1$s”ga qo‘shildi</string>
+    <string name="already_added">Qo‘shilgan</string>
+    <string name="queue_title">Navbat</string>
+    <string name="queue_next">Keyingi · %1$d</string>
+    <string name="queue_clear">Tozalash</string>
+    <string name="queue_empty">Keyingi treklar yo‘q</string>
+    <string name="queue_confirm">Navbat tozalansinmi?</string>
+    <string name="queue_preserve">Joriy trek pleyerda qoladi. Pleylistlar o‘zgarmaydi.</string>
+    <string name="queue_remove">Navbatdan chiqarish</string>
+    <string name="queue_drag">Trekni surish</string>
+    <string name="queue_up">Yuqoriga</string>
+    <string name="queue_down">Pastga</string>
+    <string name="scan_status">Topilgan treklar: %1$d</string>
+    <string name="scan_access">Kutubxonada audioga ruxsat bering</string>
+    <string name="scan_source">Manbalar</string>
+    <string name="scan_filters">Filtrlar</string>
+    <string name="scan_duration">Minimal davomiylik</string>
+    <string name="scan_size">Minimal hajm</string>
+    <string name="scan_seconds">%1$d soniya</string>
+    <string name="scan_kb">%1$d KB</string>
+    <string name="scan_unlimited">Cheklovsiz</string>
+    <string name="scan_count">%2$d tadan %1$d tanlandi</string>
+    <string name="scan_hidden">Yashirin fayllar</string>
+    <string name="scan_hidden_note">Faqat Android topgan fayllar</string>
+    <string name="scan_voice">Ovozli yozuvlarni o‘tkazish</string>
+    <string name="scan_auto">Avtomatik yangilash</string>
+    <string name="scan_auto_note">Fayl qo‘shilganda yoki o‘chirilganda</string>
+    <string name="scan_now">Yangilash</string>
+    <string name="scan_running">Musiqa qidirilmoqda…</string>
 </resources>

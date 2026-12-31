@@ -10,6 +10,7 @@ import com.shokhrukhyusupov.music.core.ui.component.player.PlayerUiState
 fun PlayerRoute(
     state: PlayerUiState,
     onBackClick: () -> Unit,
+    onQueue: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onPreviousClick: () -> Unit,
     onNextClick: () -> Unit,
@@ -22,6 +23,7 @@ fun PlayerRoute(
 
     PlayerScreen(
         state = state,
+        onQueue = onQueue,
         snackbarHostState = snackbarHostState,
         onBackClick = onBackClick,
         onTogglePlayPause = onTogglePlayPause,

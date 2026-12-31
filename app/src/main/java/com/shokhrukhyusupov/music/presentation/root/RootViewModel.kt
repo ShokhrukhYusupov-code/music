@@ -23,6 +23,7 @@ class RootViewModel @Inject constructor(
         settingsRepository.settings,
     ) { session, settings ->
         when (session) {
+            SessionState.Guest -> RootUiState.Ready(false, settings, guest = true)
             is SessionState.Loading -> RootUiState.Loading
             is SessionState.Authenticated -> RootUiState.Ready(isAuthenticated = true, settings = settings)
             is SessionState.Unauthenticated -> RootUiState.Ready(isAuthenticated = false, settings = settings)

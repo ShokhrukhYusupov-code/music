@@ -41,6 +41,8 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun guest() = secureStorage.saveUserId("guest")
+
     override suspend fun logout() {
         withContext(Dispatchers.IO) {
             try {

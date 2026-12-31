@@ -9,5 +9,5 @@ data class LoginUiState(
     @StringRes val passwordError: Int? = null,
     val passwordVisible: Boolean = false,
     val isLoading: Boolean = false,
-    val error: String? = null
+    @StringRes val error: Int? = null
 )

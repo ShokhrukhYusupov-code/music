@@ -10,7 +10,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
+import com.shokhrukhyusupov.music.core.navigation.MusicNavHost
 import com.shokhrukhyusupov.music.core.navigation.AppRoute
 import com.shokhrukhyusupov.music.core.navigation.mainGraph
 import com.shokhrukhyusupov.music.core.ui.component.AppBottomBar
@@ -22,6 +22,7 @@ import com.shokhrukhyusupov.music.core.ui.component.player.PlayerUiState
 /** Действия навигации оболочки. */
 @Immutable
 class MainShellActions(
+    val onDeviceSettings: () -> Unit,
     val onOpenDrawer: () -> Unit,
     val onCloseDrawer: () -> Unit,
     val onTabClick: (AppRoute.Main) -> Unit,
@@ -72,12 +73,14 @@ fun MainShell(
                 }
             }
         ) { innerPadding ->
-            NavHost(
+            MusicNavHost(
                 navController = navController,
                 startDestination = AppRoute.Main.Home,
                 modifier = Modifier.padding(innerPadding),
             ) {
                 mainGraph(
+                    onDeviceSettings = actions.onDeviceSettings,
+                    onSearch = { actions.onTabClick(AppRoute.Main.Search) },
                     onOpenDrawer = actions.onOpenDrawer,
                     onPlaylistClick = { playlistId ->
                         navController.navigate(AppRoute.Main.PlaylistDetailRoute(playlistId))

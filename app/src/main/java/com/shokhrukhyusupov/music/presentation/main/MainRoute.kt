@@ -11,6 +11,7 @@ import com.shokhrukhyusupov.music.core.ui.component.player.PlayerUiState
  */
 @Composable
 fun MainRoute(
+    onDeviceSettings: () -> Unit,
     onOpenAddTracks: (String) -> Unit,
     playerState: PlayerUiState,
     onOpenFullPlayer: () -> Unit,
@@ -19,8 +20,9 @@ fun MainRoute(
 ) {
     val shellState = rememberMainShellState()
 
-    val actions = remember(shellState, onOpenAddTracks) {
+    val actions = remember(shellState, onOpenAddTracks, onDeviceSettings) {
         MainShellActions(
+            onDeviceSettings = onDeviceSettings,
             onOpenDrawer = shellState::openDrawer,
             onCloseDrawer = shellState::closeDrawer,
             onTabClick = shellState::onTabClick,

@@ -1,8 +1,11 @@
 package com.shokhrukhyusupov.music.presentation.playlist.addtracks
 
-import androidx.compose.foundation.clickable
+import com.shokhrukhyusupov.music.presentation.track.rememberTrackMenu
+import com.shokhrukhyusupov.music.core.ui.component.track.TrackRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,7 +22,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
+import androidx.compose.ui.res.stringResource
+import com.shokhrukhyusupov.music.R
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
@@ -50,6 +54,7 @@ fun AddTracksToPlaylistScreen(
     onConfirmClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val openMenu = rememberTrackMenu(allowAdd = false)
     val filteredTracks = remember(tracks, searchQuery) {
         val query = searchQuery.trim()
         if (query.isEmpty()) {
@@ -63,7 +68,7 @@ fun AddTracksToPlaylistScreen(
     }
 
     AppScaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().navigationBarsPadding().imePadding(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
@@ -152,30 +157,25 @@ fun AddTracksToPlaylistScreen(
                             val alreadyInPlaylist = trackId in playlistTrackIds
                             val isSelected = trackId in selectedTrackIds
 
-                            ListItem(
-                                headlineContent = { Text(item.track.title) },
-                                supportingContent = { Text(item.artistName) },
-                                leadingContent = {
+                            TrackRow(
+                                title = item.track.title,
+                                subtitle = item.artistName,
+                                coverUrl = item.track.coverUrl,
+                                enabled = !alreadyInPlaylist && !isAdding,
+                                onClick = { onToggleTrackSelection(trackId) },
+                                onMoreClick = { openMenu(item) },
+                                leading = {
                                     Checkbox(
                                         checked = alreadyInPlaylist || isSelected,
                                         enabled = !alreadyInPlaylist && !isAdding,
-                                        onCheckedChange = { onToggleTrackSelection(trackId) },
+                                        onCheckedChange = null,
                                     )
                                 },
-                                trailingContent = {
+                                trailing = {
                                     if (alreadyInPlaylist) {
-                                        Text(
-                                            text = "Добавлен",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
+                                        Text(stringResource(R.string.already_added), style = MaterialTheme.typography.labelSmall)
                                     }
                                 },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(enabled = !alreadyInPlaylist && !isAdding) {
-                                        onToggleTrackSelection(trackId)
-                                    },
                             )
                         }
                     }

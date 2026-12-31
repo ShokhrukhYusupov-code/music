@@ -9,6 +9,7 @@ import com.shokhrukhyusupov.music.playback.PlaybackController
 import com.shokhrukhyusupov.music.presentation.model.TrackUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -17,6 +18,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
+    private val device: com.shokhrukhyusupov.music.data.datasource.local.DeviceMusic,
     private val trackRepository: TrackRepository,
     private val artistRepository: ArtistRepository,
     private val playbackController: PlaybackController,
@@ -28,7 +30,10 @@ class HomeViewModel @Inject constructor(
     init {
         playbackController.connect()
         observePlayback()
-        loadTracks()
+        viewModelScope.launch {
+            device.scan()
+            device.catalog.distinctUntilChangedBy { it.tracks }.collect { loadTracks() }
+        }
     }
 
     fun loadTracks() {
@@ -49,7 +54,7 @@ class HomeViewModel @Inject constructor(
                     val trackUiModels = tracks.map { track ->
                         TrackUiModel(
                             track = track,
-                            artistName = artistMap[track.artistId]?.name
+                            artistName = track.artistName ?: artistMap[track.artistId]?.name
                                 ?: "Неизвестный исполнитель",
                         )
                     }
@@ -75,14 +80,9 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onTrackClick(track: Track) {
-        val currentTracks = _uiState.value.tracks.map { it.track }
-
-        if (currentTracks.isEmpty()) return
-
-        playbackController.onTrackClicked(
-            track = track,
-            playlist = currentTracks,
-        )
+        val queue = _uiState.value.tracks
+        val item = queue.find { it.track.id == track.id } ?: return
+        playbackController.onTrackUiClicked(item, queue)
     }
 
     private fun observePlayback() {
@@ -104,7 +104,5 @@ class HomeViewModel @Inject constructor(
         _uiState.update { it.copy(errorMessage = null) }
     }
 
-    override fun onCleared() {
-        playbackController.release()
-    }
+
 }

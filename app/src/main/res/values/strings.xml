@@ -97,4 +97,102 @@
     <string name="settings_version_privacy_subtitle">%1$s • Privacy Policy</string>
     <string name="settings_logout_title">Log Out</string>
     <string name="settings_logout_subtitle">End the session on this device</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="tab_albums">Albums</string>
+    <string name="tab_downloaded">Downloaded</string>
+    <string name="tab_all">All</string>
+    <string name="tab_music">Music</string>
+    <string name="tab_podcasts">Podcasts</string>
+    <string name="tab_audiobooks">Audiobooks</string>
+    <string name="playlist_label">Playlist</string>
+    <string name="create_playlist">Create playlist</string>
+    <string name="login_failed">Incorrect phone number or password</string>
+    <string name="folder_new">New tab</string>
+    <string name="folder_edit">Edit tab</string>
+    <string name="folder_name">Tab name</string>
+    <string name="folder_save">Save</string>
+    <string name="folder_count">Selected playlists: %1$d</string>
+    <string name="folder_duplicate">This name is already in use</string>
+    <string name="folder_delete">Delete tab</string>
+    <string name="folder_confirm">Delete “%1$s”? Your playlists will stay in the library.</string>
+    <string name="folder_empty">There are no playlists in this tab yet</string>
+    <string name="folder_error">Could not save changes</string>
+    <string name="library_retry">Retry</string>
+    <string name="library_empty">You have no playlists yet</string>
+    <string name="folder_add_playlists">Add playlists</string>
+    <string name="tab_reorder">Change order</string>
+    <string name="tab_drag">Drag tabs to reorder</string>
+    <string name="no_albums">No albums yet</string>
+    <string name="no_downloads">No downloads yet</string>
+    <string name="show_playlists">Show playlists</string>
+    <string name="listen_guest">Listen without signing in</string>
+    <string name="device_tracks">Tracks</string>
+    <string name="device_artists">Artists</string>
+    <string name="device_folders">Folders</string>
+    <string name="device_favorites">Favorites</string>
+    <string name="device_mixes">Smart playlists</string>
+    <string name="device_music">Device music</string>
+    <string name="device_refresh">Rescan</string>
+    <string name="device_settings">Scanning, folders and tabs</string>
+    <string name="scan_failed">Could not update library</string>
+    <string name="audio_description">Allow audio access to play music from your phone. Files stay on this device.</string>
+    <string name="audio_allow">Allow access</string>
+    <string name="audio_app_settings">App settings</string>
+    <string name="no_device_music">No music found. Check folders and filters.</string>
+    <string name="device_unknown">Unknown</string>
+    <string name="device_sort">Sort</string>
+    <string name="no_favorites">Tap the heart next to a track</string>
+    <string name="no_results">No matching tracks</string>
+    <string name="favorite">Add to favorites</string>
+    <string name="unfavorite">Remove from favorites</string>
+    <string name="visible_tabs">Library tabs</string>
+    <string name="scan_folders">Folders to scan</string>
+    <string-array name="device_mix_names">
+        <item>Recently added</item>
+        <item>Recently played</item>
+        <item>Most played</item>
+        <item>Not played in 30 days</item>
+        <item>Never played</item>
+    </string-array>
+    <string-array name="device_sort">
+        <item>Default</item>
+        <item>Title</item>
+        <item>Artist</item>
+        <item>Newest first</item>
+        <item>Duration</item>
+    </string-array>
+    <string name="device_guest">Guest</string>
+    <string name="guest_login">Sign in</string>
+    <string name="queue_added">Added to queue</string>
+    <string name="playlist_add_error">Could not add track</string>
+    <string name="create_playlist_first">Create a playlist in your library first.</string>
+    <string name="track_playlist_added">Added to “%1$s”</string>
+    <string name="already_added">Already added</string>
+    <string name="queue_title">Queue</string>
+    <string name="queue_next">Up next · %1$d</string>
+    <string name="queue_clear">Clear</string>
+    <string name="queue_empty">Nothing up next</string>
+    <string name="queue_confirm">Clear queue?</string>
+    <string name="queue_preserve">The current track will stay in the player. Your playlists will stay intact.</string>
+    <string name="queue_remove">Remove from queue</string>
+    <string name="queue_drag">Drag track</string>
+    <string name="queue_up">Move up</string>
+    <string name="queue_down">Move down</string>
+    <string name="scan_status">Tracks found: %1$d</string>
+    <string name="scan_access">Allow audio access in your library to scan this device</string>
+    <string name="scan_source">Sources</string>
+    <string name="scan_filters">Filters</string>
+    <string name="scan_duration">Minimum duration</string>
+    <string name="scan_size">Minimum file size</string>
+    <string name="scan_seconds">%1$d s</string>
+    <string name="scan_kb">%1$d KB</string>
+    <string name="scan_unlimited">No limit</string>
+    <string name="scan_count">Selected %1$d / %2$d</string>
+    <string name="scan_hidden">Hidden files</string>
+    <string name="scan_hidden_note">Only files indexed by Android</string>
+    <string name="scan_voice">Skip voice recordings</string>
+    <string name="scan_auto">Automatic refresh</string>
+    <string name="scan_auto_note">When files are added or removed</string>
+    <string name="scan_now">Refresh</string>
+    <string name="scan_running">Scanning for music…</string>
 </resources>

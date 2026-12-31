@@ -13,11 +13,22 @@ import javax.inject.Inject
 
 class TrackRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val device: com.shokhrukhyusupov.music.data.datasource.local.DeviceMusic,
+    private val storage: com.shokhrukhyusupov.music.domain.repository.SecureStorage,
     private val localTrackDataSource: LocalTrackDataSource,
     private val remoteTrackDataSource: RemoteTrackDataSource,
 ) : TrackRepository {
 
     override suspend fun getTracks(): Result<List<Track>> {
+        val tracks = device.scan().tracks
+        if (storage.getUserId() == "guest") return Result.success(tracks)
+        return remoteTracks().fold(
+            onSuccess = { remote -> Result.success(tracks + remote.filterNot { it.id.startsWith("device:") }) },
+            onFailure = { if (tracks.isEmpty()) Result.failure(it) else Result.success(tracks) },
+        )
+    }
+
+    private suspend fun remoteTracks(): Result<List<Track>> {
         val remoteResult = remoteTrackDataSource.getTracks()
 
         remoteResult.onSuccess { remoteTracks ->
@@ -67,6 +78,9 @@ class TrackRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getTrackById(id: String): Result<Track> {
+        if (id.startsWith("device:")) {
+            return runCatching { device.scan().tracks.first { it.id == id } }
+        }
         val localResult = localTrackDataSource.getTrackById(id)
         if (localResult.isSuccess) {
             val localTrack = localResult.getOrThrow()

@@ -1,5 +1,7 @@
 package com.shokhrukhyusupov.music.core.ui.component
 
+import com.shokhrukhyusupov.music.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +50,7 @@ fun PlaylistRow(
     onClick: () -> Unit,
     onMoreClick: () -> Unit,
     modifier: Modifier = Modifier,
-    subtitlePrefix: String = "Playlist",
+    subtitlePrefix: String = stringResource(R.string.playlist_label),
 ) {
     Row(
         modifier = modifier

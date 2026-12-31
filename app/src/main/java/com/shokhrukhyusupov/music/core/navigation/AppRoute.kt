@@ -12,6 +12,12 @@ sealed interface AppRoute {
     data object Player : AppRoute
 
     @Serializable
+    data object Queue : AppRoute
+
+    @Serializable
+    data object DeviceSettings : AppRoute
+
+    @Serializable
     data class AddTracksToPlaylist(val playlistId: String) : AppRoute
 
     @Serializable

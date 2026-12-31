@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.shokhrukhyusupov.music.playback.PlaybackController
@@ -23,6 +22,7 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 interface PlaybackEntryPoint {
     fun playbackController(): PlaybackController
+    fun playbackQueue(): com.shokhrukhyusupov.music.playback.PlaybackQueue
 }
 
 @Composable
@@ -30,12 +30,13 @@ fun AppNavHost(startDestination: AppRoute) {
     val rootNavController = rememberNavController()
     val context = LocalContext.current
 
-    val playbackController = remember(context) {
+    val playback = remember(context) {
         EntryPointAccessors.fromApplication(
             context.applicationContext,
             PlaybackEntryPoint::class.java,
-        ).playbackController()
+        )
     }
+    val playbackController = playback.playbackController()
 
     LaunchedEffect(playbackController) {
         playbackController.connect()
@@ -43,7 +44,7 @@ fun AppNavHost(startDestination: AppRoute) {
 
     val playerState by playbackController.playerUiState.collectAsStateWithLifecycle()
 
-    NavHost(
+    MusicNavHost(
         navController = rootNavController,
         startDestination = startDestination
     ) {
@@ -53,6 +54,7 @@ fun AppNavHost(startDestination: AppRoute) {
 
         composable<AppRoute.Main.Shell> {
             MainRoute(
+                onDeviceSettings = { rootNavController.navigate(AppRoute.DeviceSettings) { launchSingleTop = true } },
                 onOpenAddTracks = { playlistId ->
                     rootNavController.navigate(
                         AppRoute.AddTracksToPlaylist(playlistId = playlistId)
@@ -78,8 +80,24 @@ fun AppNavHost(startDestination: AppRoute) {
             )
         }
 
+        composable<AppRoute.DeviceSettings> {
+            com.shokhrukhyusupov.music.presentation.device.DeviceSettings(
+                model = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
+                back = { rootNavController.popBackStack() },
+            )
+        }
+
+        composable<AppRoute.Queue> {
+            com.shokhrukhyusupov.music.presentation.player.QueueScreen(
+                queue = playback.playbackQueue(),
+                onBack = { rootNavController.popBackStack() },
+                onToggle = playbackController::togglePlayPause,
+            )
+        }
+
         composable<AppRoute.Player> {
             PlayerRoute(
+                onQueue = { rootNavController.navigate(AppRoute.Queue) { launchSingleTop = true } },
                 state = playerState,
                 onBackClick = { rootNavController.popBackStack() },
                 onTogglePlayPause = playbackController::togglePlayPause,

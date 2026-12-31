@@ -10,13 +10,17 @@ import com.shokhrukhyusupov.music.presentation.search.SearchRoute
 import com.shokhrukhyusupov.music.presentation.settings.SettingsRoute
 
 fun NavGraphBuilder.mainGraph(
+    onDeviceSettings: () -> Unit,
     onOpenDrawer: () -> Unit,
+    onSearch: () -> Unit,
     onPlaylistClick: (String) -> Unit,
     onBackFromPlaylist: () -> Unit,
     onAddTracksClick: (String) -> Unit,
 ) {
     composable<AppRoute.Main.Home> {
-        HomeRoute(
+        if (com.shokhrukhyusupov.music.presentation.root.LocalGuest.current) SearchRoute()
+        else HomeRoute(
+            onSearch = onSearch,
             onOpenDrawer = onOpenDrawer,
         )
     }
@@ -37,7 +41,7 @@ fun NavGraphBuilder.mainGraph(
     }
 
     composable<AppRoute.Main.Settings> {
-        SettingsRoute()
+        SettingsRoute(onDevice = onDeviceSettings)
     }
 
     composable<AppRoute.Main.PlaylistDetailRoute> {

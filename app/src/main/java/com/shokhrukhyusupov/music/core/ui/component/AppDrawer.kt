@@ -63,6 +63,8 @@ fun AppDrawer(
     onUpdatesClick: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
+    val guest = com.shokhrukhyusupov.music.presentation.root.LocalGuest.current
+    val profile = if (guest) androidx.compose.ui.res.stringResource(com.shokhrukhyusupov.music.R.string.device_guest) else userName
     ModalNavigationDrawer(
         drawerState = drawerState,
         gesturesEnabled = gesturesEnabled,
@@ -84,8 +86,8 @@ fun AppDrawer(
                         .padding(top = 20.dp),
                 ) {
                     DrawerProfileHeader(
-                        name = userName,
-                        initial = userInitial.take(1).uppercase(),
+                        name = profile,
+                        initial = if (guest) profile.take(1) else userInitial.take(1).uppercase(),
                         onClick = onProfileClick,
                     )
 
@@ -118,7 +120,7 @@ fun AppDrawer(
                     )
                     DrawerActionRow(
                         icon = Icons.Outlined.Settings,
-                        label = "Settings and privacy",
+                        label = androidx.compose.ui.res.stringResource(com.shokhrukhyusupov.music.R.string.settings_screen_title),
                         selected = currentDestination?.hasRoute<AppRoute.Main.Settings>() == true,
                         onClick = { onOpenRoute(AppRoute.Main.Settings) },
                     )

@@ -14,6 +14,20 @@ class SqlitePlaylistDataSource(
     private val dbHelper: MusicDatabaseHelper,
 ) {
 
+    suspend fun getLibraryEntries(userId: String): Result<List<Playlist>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                dbHelper.readableDatabase.rawQuery(
+                    "SELECT id, user_id, title, description, cover_uri FROM playlists WHERE user_id = ? ORDER BY rowid DESC",
+                    arrayOf(userId),
+                ).use { cursor ->
+                    buildList {
+                        while (cursor.moveToNext()) add(cursor.toPlaylist(emptyList()))
+                    }
+                }
+            }
+        }
+
     suspend fun getPlaylistsForUser(userId: String): Result<List<Playlist>> =
         withContext(Dispatchers.IO) {
             runCatching {
@@ -164,35 +178,27 @@ class SqlitePlaylistDataSource(
         }
     }
 
-    suspend fun addTrackToPlaylist(playlistId: String, trackId: String): Result<Unit> =
+    suspend fun addTracksToPlaylist(playlistId: String, trackIds: Set<String>): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val db = dbHelper.writableDatabase
                 db.transaction {
-                    val exists = rawQuery(
-                        "SELECT 1 FROM playlist_tracks WHERE playlist_id = ? AND track_id = ? LIMIT 1",
-                        arrayOf(playlistId, trackId),
-                    ).use { it.moveToFirst() }
-
-                    if (!exists) {
-                        val nextPosition = rawQuery(
-                            "SELECT COALESCE(MAX(position) + 1, 0) FROM playlist_tracks WHERE playlist_id = ?",
-                            arrayOf(playlistId),
-                        ).use { cursor ->
-                            if (cursor.moveToFirst()) cursor.getInt(0) else 0
+                    var position = rawQuery(
+                        "SELECT COALESCE(MAX(position) + 1, 0) FROM playlist_tracks WHERE playlist_id = ?",
+                        arrayOf(playlistId),
+                    ).use { cursor ->
+                        cursor.moveToFirst()
+                        cursor.getLong(0)
+                    }
+                    compileStatement(
+                        "INSERT OR IGNORE INTO playlist_tracks (playlist_id, track_id, position) VALUES (?, ?, ?)",
+                    ).use { insert ->
+                        insert.bindString(1, playlistId)
+                        for (trackId in trackIds) {
+                            insert.bindString(2, trackId)
+                            insert.bindLong(3, position)
+                            if (insert.executeInsert() != -1L) position++
                         }
-
-                        val values = ContentValues().apply {
-                            put("playlist_id", playlistId)
-                            put("track_id", trackId)
-                            put("position", nextPosition)
-                        }
-                        insertWithOnConflict(
-                            "playlist_tracks",
-                            null,
-                            values,
-                            SQLiteDatabase.CONFLICT_IGNORE,
-                        )
                     }
                 }
             }

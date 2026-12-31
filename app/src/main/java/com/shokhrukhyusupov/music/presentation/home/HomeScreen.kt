@@ -1,5 +1,6 @@
 package com.shokhrukhyusupov.music.presentation.home
 
+import com.shokhrukhyusupov.music.presentation.track.rememberTrackMenu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,11 +69,11 @@ import com.shokhrukhyusupov.music.playback.PlaybackErrorBanner
 import com.shokhrukhyusupov.music.presentation.model.TrackUiModel
 import kotlin.math.roundToInt
 
-enum class HomeTab(val label: String) {
-    ALL("All"),
-    MUSIC("Music"),
-    PODCASTS("Podcasts"),
-    AUDIOBOOKS("Audiobooks"),
+enum class HomeTab(@androidx.annotation.StringRes val label: Int) {
+    ALL(R.string.tab_all),
+    MUSIC(R.string.tab_music),
+    PODCASTS(R.string.tab_podcasts),
+    AUDIOBOOKS(R.string.tab_audiobooks),
 }
 
 @Composable
@@ -90,6 +91,7 @@ fun HomeScreen(
     errorMessage: String? = null,
     onDismissError: () -> Unit = {},
 ) {
+    val openMenu = rememberTrackMenu()
     val listState = rememberLazyListState()
     val density = LocalDensity.current
 
@@ -195,6 +197,7 @@ fun HomeScreen(
 
                     TrackRow(
                         title = item.track.title,
+                        onMoreClick = { openMenu(item) },
                         subtitle = item.artistName,
                         coverUrl = item.track.coverUrl,
                         onClick = {
@@ -280,7 +283,7 @@ fun HomeScreen(
                         modifier = Modifier.height(32.dp),
                         label = {
                             Text(
-                                text = tab.label,
+                                text = stringResource(tab.label),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                             )

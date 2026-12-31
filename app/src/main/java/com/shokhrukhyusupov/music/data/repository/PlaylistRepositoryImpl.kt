@@ -7,6 +7,12 @@ import com.shokhrukhyusupov.music.data.storage.CoverStorageManager
 import com.shokhrukhyusupov.music.domain.model.Playlist
 import com.shokhrukhyusupov.music.domain.repository.PlaylistRepository
 import com.shokhrukhyusupov.music.domain.repository.SecureStorage
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onSubscription
 import java.util.UUID
 import javax.inject.Inject
 
@@ -16,6 +22,20 @@ class PlaylistRepositoryImpl @Inject constructor(
     private val coverStorageManager: CoverStorageManager,
     private val secureStorage: SecureStorage
 ) : PlaylistRepository {
+
+    private val trackChanges = MutableSharedFlow<String>()
+
+    override fun observePlaylist(id: String): Flow<Result<Playlist>> =
+        trackChanges.onSubscription { emit(id) }
+            .filter { it == id }
+            .conflate()
+            .map { getPlaylistById(id) }
+
+    override suspend fun getLibraryEntries(): Result<List<Playlist>> {
+        val userId = secureStorage.getUserId()
+            ?: return Result.failure(IllegalStateException("Пользователь не авторизован"))
+        return localPlaylistDataSource.getLibraryEntries(userId)
+    }
 
     override suspend fun getPlaylists(limit: Int, offset: Int): Result<List<Playlist>> {
         val userId = secureStorage.getUserId()
@@ -78,7 +98,7 @@ class PlaylistRepositoryImpl @Inject constructor(
             description = description,
             coverUri = localCoverUri,
         ).onSuccess {
-            remotePlaylistDataSource.createPlaylist(
+            if (userId != "guest") remotePlaylistDataSource.createPlaylist(
                 id = playlistId,
                 title = title,
                 description = description,
@@ -87,10 +107,13 @@ class PlaylistRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun addTrackToPlaylist(playlistId: String, trackId: String): Result<Unit> {
-        return localPlaylistDataSource.addTrackToPlaylist(playlistId, trackId)
+    override suspend fun addTracksToPlaylist(playlistId: String, trackIds: Set<String>): Result<Unit> {
+        return localPlaylistDataSource.addTracksToPlaylist(playlistId, trackIds)
             .onSuccess {
-                remotePlaylistDataSource.addTrackToPlaylist(playlistId, trackId)
+                trackChanges.emit(playlistId)
+                for (trackId in trackIds) {
+                    if (!trackId.startsWith("device:")) remotePlaylistDataSource.addTrackToPlaylist(playlistId, trackId)
+                }
             }
     }
 
@@ -100,7 +123,8 @@ class PlaylistRepositoryImpl @Inject constructor(
     ): Result<Unit> {
         return localPlaylistDataSource.removeTrackFromPlaylist(playlistId, trackId)
             .onSuccess {
-                remotePlaylistDataSource.removeTrackFromPlaylist(playlistId, trackId)
+                trackChanges.emit(playlistId)
+                if (!trackId.startsWith("device:")) remotePlaylistDataSource.removeTrackFromPlaylist(playlistId, trackId)
             }
     }
 
@@ -108,7 +132,7 @@ class PlaylistRepositoryImpl @Inject constructor(
         return localPlaylistDataSource.deletePlaylist(playlistId)
             .onSuccess {
                 coverStorageManager.deleteCover(playlistId)
-                remotePlaylistDataSource.deletePlaylist(playlistId)
+                if (secureStorage.getUserId() != "guest") remotePlaylistDataSource.deletePlaylist(playlistId)
             }
     }
 }

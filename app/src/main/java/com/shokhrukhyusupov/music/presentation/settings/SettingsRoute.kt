@@ -7,11 +7,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun SettingsRoute(
+    onDevice: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     SettingsScreen(
+        onDevice = onDevice,
         state = state,
         onLogoutClick = viewModel::logout,
         onSettingsChange = viewModel::updateSettings

@@ -11,16 +11,20 @@ import com.shokhrukhyusupov.music.core.ui.theme.SystemBarsEffect
  * Корень UI: тема + системные бары + навигация. Без ViewModel — всё берётся из [state],
  * поэтому легко открыть в @Preview с любым RootUiState.Ready.
  */
+val LocalGuest = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 @Composable
 fun AppRoot(state: RootUiState.Ready) {
-    val startDestination = if (state.isAuthenticated) AppRoute.Main.Shell else AppRoute.Login
+    val startDestination = if (state.isAuthenticated || state.guest) AppRoute.Main.Shell else AppRoute.Login
 
     AppTheme(appTheme = state.settings.theme) {
         SystemBarsEffect()
 
         // key пересоздаёт NavHost при смене сессии (логин / логаут)
         key(startDestination) {
-            AppNavHost(startDestination = startDestination)
+            androidx.compose.runtime.CompositionLocalProvider(LocalGuest provides state.guest) {
+                AppNavHost(startDestination = startDestination)
+            }
         }
     }
 }

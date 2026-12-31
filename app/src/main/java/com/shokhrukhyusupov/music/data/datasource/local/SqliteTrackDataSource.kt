@@ -18,7 +18,7 @@ class SqliteTrackDataSource(
                 val db = dbHelper.readableDatabase
                 val sql = """
                     SELECT id, title, artist_id, album_id, duration, cover_url, audio_url
-                    FROM tracks
+                    FROM tracks WHERE id NOT LIKE 'device:%'
                 """.trimIndent()
 
                 db.rawQuery(sql, null).use { cursor ->
@@ -85,11 +85,11 @@ class SqliteTrackDataSource(
     private fun ensureParentReferences(db: SQLiteDatabase, track: Track) {
         db.execSQL(
             "INSERT OR IGNORE INTO artists (id, name) VALUES (?, ?)",
-            arrayOf(track.artistId, track.artistId),
+            arrayOf(track.artistId, track.artistName ?: track.artistId),
         )
         db.execSQL(
             "INSERT OR IGNORE INTO albums (id, title, artist_id, cover_url) VALUES (?, ?, ?, ?)",
-            arrayOf(track.albumId, track.albumId, track.artistId, null),
+            arrayOf(track.albumId, track.albumName ?: track.albumId, track.artistId, track.coverUrl),
         )
     }
 

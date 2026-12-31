@@ -15,6 +15,7 @@ fun LoginRoute() {
         onPhoneChanged = viewModel::onPhoneChanged,
         onPasswordChanged = viewModel::onPasswordChanged,
         onPasswordVisibilityChanged = viewModel::onPasswordVisibilityChanged,
+        onGuest = viewModel::guest,
         onLoginClick = viewModel::login
     )
 }

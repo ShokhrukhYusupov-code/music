@@ -48,9 +48,11 @@ import com.shokhrukhyusupov.music.domain.model.AppTheme
 fun SettingsScreen(
     state: SettingsUiState,
     onLogoutClick: () -> Unit,
+    onDevice: () -> Unit,
     onSettingsChange: ((AppSettings) -> AppSettings) -> Unit
 ) {
     val context = LocalContext.current
+    val guest = com.shokhrukhyusupov.music.presentation.root.LocalGuest.current
     var showThemeDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
 
@@ -96,7 +98,7 @@ fun SettingsScreen(
             contentPadding = PaddingValues(MaterialTheme.dimensions.screenPadding),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.dimensions.paddingMedium)
         ) {
-            item {
+            if (!guest) item {
                 SettingsSection {
                     SettingsItem(
                         icon = Icons.Outlined.AccountCircle,
@@ -176,6 +178,13 @@ fun SettingsScreen(
             item {
                 SettingsSection {
                     SettingsItem(
+                        icon = Icons.Outlined.Storage,
+                        title = stringResource(R.string.device_music),
+                        subtitle = stringResource(R.string.device_settings),
+                        onClick = onDevice,
+                    )
+                    SettingsDivider()
+                    SettingsItem(
                         icon = Icons.Outlined.CloudDownload,
                         title = stringResource(R.string.settings_downloads_title),
                         subtitle = stringResource(R.string.settings_downloads_subtitle),
@@ -253,8 +262,8 @@ fun SettingsScreen(
                     SettingsItem(
                         onClick = onLogoutClick,
                         icon = Icons.AutoMirrored.Filled.Logout,
-                        title = stringResource(R.string.settings_logout_title),
-                        subtitle = stringResource(R.string.settings_logout_subtitle),
+                        title = stringResource(if (guest) R.string.guest_login else R.string.settings_logout_title),
+                        subtitle = stringResource(if (guest) R.string.device_guest else R.string.settings_logout_subtitle),
                         titleColor = MaterialTheme.colorScheme.error,
                         iconTint = MaterialTheme.colorScheme.error,
                         enabled = !state.isLoading,

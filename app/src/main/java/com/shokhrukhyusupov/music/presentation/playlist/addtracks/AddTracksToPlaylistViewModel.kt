@@ -54,7 +54,7 @@ class AddTracksToPlaylistViewModel @Inject constructor(
                     val uiTracks = tracksResult.getOrDefault(emptyList()).map { track ->
                         TrackUiModel(
                             track = track,
-                            artistName = artistNames[track.artistId]
+                            artistName = track.artistName ?: artistNames[track.artistId]
                                 ?.takeIf { it.isNotBlank() }
                                 ?: track.artistId,
                         )
@@ -105,22 +105,16 @@ class AddTracksToPlaylistViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isAdding = true, errorMessage = null) }
 
-            for (trackId in current.selectedTrackIds) {
-                val result = playlistRepository.addTrackToPlaylist(
-                    playlistId = playlistId,
-                    trackId = trackId,
-                )
-                if (result.isFailure) {
+            playlistRepository.addTracksToPlaylist(playlistId, current.selectedTrackIds)
+                .onFailure { error ->
                     _uiState.update {
                         it.copy(
                             isAdding = false,
-                            errorMessage = result.exceptionOrNull()?.message
-                                ?: "Не удалось добавить треки",
+                            errorMessage = error.message ?: "Не удалось добавить треки",
                         )
                     }
                     return@launch
                 }
-            }
 
             _uiState.update { it.copy(isAdding = false, selectedTrackIds = emptySet()) }
             _events.send(AddTracksEvent.Saved)

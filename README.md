@@ -1,92 +1,61 @@
-# 🎵 Music
-
-<div align="center">
-
 # Music
 
-### Your music. Your world.
+Android-плеер на Kotlin и Jetpack Compose. Воспроизводит музыку с устройства, поддерживает локальные плейлисты, избранное и историю прослушивания. Для локального воспроизведения можно выбрать **«Слушать без входа»**.
 
-A modern music experience for Android  
-built with **Kotlin**, **Jetpack Compose** and **Material 3**.
+## Первый запуск
 
-<br>
+1. Откройте приложение и выберите гостевой режим.
+2. Нажмите **«Разрешить доступ»** и подтвердите доступ к аудио в системном диалоге Android.
+3. Откройте **Медиатека → Треки** или **Поиск**. Нажмите на трек для воспроизведения, на мини-плеер для перехода к полному экрану.
 
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.20-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-2026-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
-[![Android](https://img.shields.io/badge/Android-24%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://developer.android.com/)
-[![Material 3](https://img.shields.io/badge/Material%203-Design-6750A4?style=for-the-badge)](https://m3.material.io/)
+Приложение читает аудио по URI из Android MediaStore и не копирует музыкальные файлы. На Android 13 и новее используется разрешение `READ_MEDIA_AUDIO`, на Android 7–12 — `READ_EXTERNAL_STORAGE`. После отказа разрешение можно изменить в системных настройках приложения.
 
-</div>
+## Медиатека и плеер
 
----
+| Задача | Как выполнить |
+| --- | --- |
+| Найти трек | Откройте поиск и введите название, исполнителя, альбом или часть пути к папке. |
+| Создать плейлист | Нажмите верхний «+» в медиатеке. Внутри плейлиста можно выбрать несколько треков за один раз. |
+| Открыть действия с треком | Нажмите «⋮» в строке трека или в плеере. Доступны очередь и выбор существующего плейлиста. У локальных треков есть избранное, внутри плейлиста — удаление из него. |
+| Управлять очередью | Откройте полный плеер и нажмите значок очереди вверху. Перетащите трек за ручку справа, нажмите «−» для удаления или «Очистить» для удаления следующих треков. Текущий трек продолжит играть. |
+| Создать вкладку | Нажмите «+» в ряду вкладок, введите название и отметьте плейлисты. Один плейлист может входить в несколько вкладок. |
+| Изменить порядок | Удерживайте вкладку, выберите «Изменить порядок», перетащите вкладки и нажмите «Готово». |
+| Настроить вкладку | Удерживайте пользовательскую вкладку. В меню можно изменить название и состав или удалить вкладку, сохранив плейлисты. |
 
-<div align="center">
+Треки можно сортировать по названию, исполнителю, дате добавления и длительности. Подборки показывают недавно добавленные, недавно и часто прослушиваемые треки, музыку без прослушиваний за последние 30 дней и ещё не прослушанные записи. История и избранное хранятся локально для текущего профиля.
 
-## Experience music differently.
+## Настройки музыки устройства
 
-A clean and modern Android experience designed around music, simplicity and a beautiful interface.
+Откройте боковое меню → **Настройки → Музыка устройства**. Здесь можно изменить автоматическое обновление, выбрать папки, задать минимальную длительность и размер файла, настроить исключение голосовых записей и видимость вкладок. Нажмите **«Сохранить»** для применения.
 
-<br>
+Если трек отсутствует, проверьте разрешение, фильтры и выбранные папки, затем запустите повторное сканирование. Плеер видит только музыку, которую Android добавил в MediaStore. Системные звуки исключаются. Показ скрытых файлов также ограничен индексом Android.
 
-> 🚧 **Screenshots coming soon**
+## Сборка и тесты
 
-</div>
+Нужны JDK 17 или новее и Android SDK с платформой **37.2**. Укажите путь к SDK в `local.properties` через `sdk.dir` или настройте `ANDROID_HOME`. Минимальная версия для запуска — Android 7.0 (API 24).
 
----
+```sh
+./gradlew assembleDebug
+./gradlew testDebugUnitTest lintDebug
+./gradlew installDebug
+```
 
-# 🎧 The Experience
+Для установки нужен подключённый телефон с отладкой по USB или эмулятор. На Windows используйте `gradlew.bat`. APK появится в `app/build/outputs/apk/debug/app-debug.apk`. Инструментальные тесты запускаются командой `./gradlew connectedDebugAndroidTest`.
 
-Music is being built with one simple idea:
+## Устройство проекта
 
-**music should feel as good as it sounds.**
+Исходный код находится в [app/src/main/java/com/shokhrukhyusupov/music](app/src/main/java/com/shokhrukhyusupov/music).
 
-The application combines a modern Android architecture with a focused interface designed around the listening experience.
+- **core** — общие компоненты Compose, тема Material 3, графы Navigation Compose и модули Hilt.
+- **presentation** — экраны, ViewModel и состояние интерфейса. Списки используют общий `TrackRow`, действия открываются в `TrackActionsBottomSheet`.
+- **domain** — модели, контракты репозиториев и правила формирования подборок.
+- **data** — чтение MediaStore, наблюдение за изменениями, SQLite, DataStore и демонстрационные источники.
+- **playback** — Media3 ExoPlayer, MediaSessionService, очередь, фоновое воспроизведение и управление плеером.
 
-<div align="center">
+## Ограничения
 
-### Simple
+Авторизация и удалённый каталог используют тестовые данные. Серверная синхронизация, загрузка музыки с сервера и платная подписка не реализованы. Гостевой профиль и демонстрационная учётная запись имеют отдельные локальные плейлисты. Для реальных учётных данных текущая реализация хранения токенов не подходит.
 
-Clean interfaces without unnecessary complexity.
+## Лицензия
 
-### Modern
-
-Built entirely with modern Android technologies.
-
-### Immersive
-
-A visual experience designed around music.
-
-</div>
-
----
-
-# ✨ Features
-
-<div align="center">
-
-| 🎵 Music | 🔎 Discovery | 🎨 Design |
-|:---:|:---:|:---:|
-| Music experience | Search & discovery | Material 3 |
-| Player | Music library | Custom theme |
-| Playlists | Favorites | Smooth UI |
-
-</div>
-
-### Current foundation
-
-- 🎨 Modern Jetpack Compose UI
-- 🧩 Material 3 design system
-- 🧭 Compose Navigation
-- 💉 Dependency injection with Hilt
-- 💾 Persistent local storage
-- 🔄 Reactive state with Coroutines & Flow
-- 🌙 Application theming
-- 📱 Edge-to-edge interface
-- 🚀 Modern Android startup experience
-- 🏗 Layered project architecture
-
----
-
-# 📱 Designed for Mobile
-
-The entire interface is built specifically for Android devices using **Jetpack Compose**.
+[Apache License 2.0](LICENSE)

@@ -10,7 +10,9 @@ import com.shokhrukhyusupov.music.domain.repository.TrackRepository
 import com.shokhrukhyusupov.music.playback.PlaybackController
 import com.shokhrukhyusupov.music.presentation.model.TrackUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -21,6 +23,7 @@ import javax.inject.Inject
 class PlaylistDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val playlistRepository: PlaylistRepository,
+    private val device: com.shokhrukhyusupov.music.data.datasource.local.DeviceMusic,
     private val trackRepository: TrackRepository,
     private val artistRepository: ArtistRepository,
     private val playbackController: PlaybackController,
@@ -33,61 +36,57 @@ class PlaylistDetailViewModel @Inject constructor(
     )
     val uiState: StateFlow<PlaylistDetailUiState> = _uiState.asStateFlow()
 
+    private var playlistJob: Job? = null
+
     init {
         playbackController.connect()
         observePlayback()
-        loadPlaylistDetails()
+        viewModelScope.launch {
+            device.scan()
+            device.catalog.distinctUntilChangedBy { it.tracks }.collect { loadPlaylistDetails() }
+        }
     }
 
     fun loadPlaylistDetails() {
-        viewModelScope.launch {
+        playlistJob?.cancel()
+        playlistJob = viewModelScope.launch {
             _uiState.value = PlaylistDetailUiState.Loading
-
-            val playlistResult = playlistRepository.getPlaylistById(playlistId)
-            val tracksResult = trackRepository.getTracks()
-            val artistsResult = artistRepository.getArtists()
-
-            playlistResult.fold(
-                onSuccess = { playlist ->
-                    val tracks = tracksResult.getOrDefault(emptyList())
-                    val artists = artistsResult.getOrDefault(emptyList())
-
-                    val artistMap = artists.associateBy { it.id }
-
-                    val trackUiModels = tracks.map { track ->
-                        track.toUiModel(artistMap[track.artistId]?.name)
-                    }
-
-                    val trackMap = trackUiModels.associateBy { it.track.id }
-
-                    val playlistTracks = playlist.trackIds.mapNotNull { id ->
-                        trackMap[id]
-                    }
-
-                    val playback = playbackController.state.value
-
-                    _uiState.value = PlaylistDetailUiState.Success(
-                        playlist = playlist,
-                        tracks = playlistTracks,
-                        currentTrackId = playback.currentTrackId,
-                        isPlaying = playback.isPlaying,
-                        errorMessage = tracksResult.exceptionOrNull()?.message
-                            ?: artistsResult.exceptionOrNull()?.message,
-                    )
-                },
-                onFailure = { error ->
+            val catalog = mutableMapOf<String, TrackUiModel>()
+            playlistRepository.observePlaylist(playlistId).collect { result ->
+                val playlist = result.getOrElse {
                     _uiState.value = PlaylistDetailUiState.Error(
-                        error.message ?: "Не удалось загрузить плейлист",
+                        it.message ?: "Не удалось загрузить плейлист",
                     )
-                },
-            )
+                    return@collect
+                }
+
+                var error: String? = null
+                if (playlist.trackIds.any { it !in catalog }) {
+                    val tracks = trackRepository.getTracks()
+                    val artists = artistRepository.getArtists()
+                    val names = artists.getOrDefault(emptyList()).associateBy { it.id }
+                    for (track in tracks.getOrDefault(emptyList())) {
+                        catalog[track.id] = track.toUiModel(names[track.artistId]?.name)
+                    }
+                    error = tracks.exceptionOrNull()?.message ?: artists.exceptionOrNull()?.message
+                }
+
+                val playback = playbackController.state.value
+                _uiState.value = PlaylistDetailUiState.Success(
+                    playlist = playlist,
+                    tracks = playlist.trackIds.mapNotNull(catalog::get),
+                    currentTrackId = playback.currentTrackId,
+                    isPlaying = playback.isPlaying,
+                    errorMessage = error,
+                )
+            }
         }
     }
 
     private fun Track.toUiModel(artistName: String?): TrackUiModel {
         return TrackUiModel(
             track = this,
-            artistName = artistName ?: "Неизвестный исполнитель",
+            artistName = this.artistName ?: artistName ?: "Неизвестный исполнитель",
         )
     }
 
@@ -96,9 +95,7 @@ class PlaylistDetailViewModel @Inject constructor(
             playlistRepository.removeTrackFromPlaylist(
                 playlistId = playlistId,
                 trackId = trackId,
-            ).onSuccess {
-                loadPlaylistDetails()
-            }.onFailure { error ->
+            ).onFailure { error ->
                 setErrorMessage(error.message ?: "Не удалось удалить трек")
             }
         }
@@ -106,27 +103,12 @@ class PlaylistDetailViewModel @Inject constructor(
 
     fun playAll() {
         val current = _uiState.value as? PlaylistDetailUiState.Success ?: return
-        val tracks = current.tracks.map { it.track }
-        val firstTrack = tracks.firstOrNull() ?: return
-
-        playbackController.onTrackClicked(
-            track = firstTrack,
-            playlist = tracks,
-        )
+        playbackController.playPlaylist(current.tracks)
     }
 
     fun onTrackClick(trackUiModel: TrackUiModel) {
         val current = _uiState.value as? PlaylistDetailUiState.Success ?: return
-        val tracks = current.tracks.map { it.track }
-
-        val track = trackUiModel.track
-
-        if (tracks.isEmpty()) return
-
-        playbackController.onTrackClicked(
-            track = track,
-            playlist = tracks,
-        )
+        playbackController.onTrackUiClicked(trackUiModel, current.tracks)
     }
 
     fun consumeErrorMessage() {
@@ -166,7 +148,5 @@ class PlaylistDetailViewModel @Inject constructor(
         }
     }
 
-    override fun onCleared() {
-        playbackController.release()
-    }
+
 }

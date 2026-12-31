@@ -99,4 +99,102 @@
     <string name="settings_version_privacy_subtitle">%1$s • Политика конфиденциальности</string>
     <string name="settings_logout_title">Выйти</string>
     <string name="settings_logout_subtitle">Завершить сеанс на этом устройстве</string>
+    <string name="tab_playlists">Плейлисты</string>
+    <string name="tab_albums">Альбомы</string>
+    <string name="tab_downloaded">Скачанные</string>
+    <string name="tab_all">Все</string>
+    <string name="tab_music">Музыка</string>
+    <string name="tab_podcasts">Подкасты</string>
+    <string name="tab_audiobooks">Аудиокниги</string>
+    <string name="playlist_label">Плейлист</string>
+    <string name="create_playlist">Создать плейлист</string>
+    <string name="login_failed">Неверный номер телефона или пароль</string>
+    <string name="folder_new">Новая вкладка</string>
+    <string name="folder_edit">Настроить вкладку</string>
+    <string name="folder_name">Название вкладки</string>
+    <string name="folder_save">Сохранить</string>
+    <string name="folder_count">Выбрано плейлистов: %1$d</string>
+    <string name="folder_duplicate">Такое название уже занято</string>
+    <string name="folder_delete">Удалить вкладку</string>
+    <string name="folder_confirm">Удалить вкладку «%1$s»? Плейлисты останутся в медиатеке.</string>
+    <string name="folder_empty">В этой вкладке пока нет плейлистов</string>
+    <string name="folder_error">Не удалось сохранить изменения</string>
+    <string name="library_retry">Повторить</string>
+    <string name="library_empty">У вас пока нет плейлистов</string>
+    <string name="folder_add_playlists">Добавить плейлисты</string>
+    <string name="tab_reorder">Изменить порядок</string>
+    <string name="tab_drag">Перетащите вкладки</string>
+    <string name="no_albums">Альбомов пока нет</string>
+    <string name="no_downloads">Пока ничего не скачано</string>
+    <string name="show_playlists">Показать плейлисты</string>
+    <string name="listen_guest">Слушать без входа</string>
+    <string name="device_tracks">Треки</string>
+    <string name="device_artists">Исполнители</string>
+    <string name="device_folders">Папки</string>
+    <string name="device_favorites">Избранное</string>
+    <string name="device_mixes">Подборки</string>
+    <string name="device_music">Музыка устройства</string>
+    <string name="device_refresh">Сканировать заново</string>
+    <string name="device_settings">Сканирование, папки и вкладки</string>
+    <string name="scan_failed">Не удалось обновить медиатеку</string>
+    <string name="audio_description">Разрешите доступ к аудио, чтобы слушать музыку с телефона. Файлы останутся на устройстве.</string>
+    <string name="audio_allow">Разрешить доступ</string>
+    <string name="audio_app_settings">Настройки приложения</string>
+    <string name="no_device_music">Музыка не найдена. Проверьте папки и фильтры.</string>
+    <string name="device_unknown">Неизвестно</string>
+    <string name="device_sort">Сортировка</string>
+    <string name="no_favorites">Нажмите на сердце рядом с треком</string>
+    <string name="no_results">Нет подходящих треков</string>
+    <string name="favorite">В избранное</string>
+    <string name="unfavorite">Убрать из избранного</string>
+    <string name="visible_tabs">Вкладки медиатеки</string>
+    <string name="scan_folders">Папки для сканирования</string>
+    <string-array name="device_mix_names">
+        <item>Недавно добавленные</item>
+        <item>Недавно прослушанные</item>
+        <item>Часто слушаю</item>
+        <item>Не слушал 30 дней</item>
+        <item>Ещё не слушал</item>
+    </string-array>
+    <string-array name="device_sort">
+        <item>По умолчанию</item>
+        <item>Название</item>
+        <item>Исполнитель</item>
+        <item>Сначала новые</item>
+        <item>Длительность</item>
+    </string-array>
+    <string name="device_guest">Гость</string>
+    <string name="guest_login">Войти в аккаунт</string>
+    <string name="queue_added">Добавлено в очередь</string>
+    <string name="playlist_add_error">Не удалось добавить трек</string>
+    <string name="create_playlist_first">Сначала создайте плейлист в медиатеке.</string>
+    <string name="track_playlist_added">Добавлено в «%1$s»</string>
+    <string name="already_added">Добавлен</string>
+    <string name="queue_title">Очередь</string>
+    <string name="queue_next">Далее · %1$d</string>
+    <string name="queue_clear">Очистить</string>
+    <string name="queue_empty">Дальше треков нет</string>
+    <string name="queue_confirm">Очистить очередь?</string>
+    <string name="queue_preserve">Текущий трек останется в плеере. Плейлисты не изменятся.</string>
+    <string name="queue_remove">Убрать из очереди</string>
+    <string name="queue_drag">Перетащить трек</string>
+    <string name="queue_up">Переместить выше</string>
+    <string name="queue_down">Переместить ниже</string>
+    <string name="scan_status">Найдено треков: %1$d</string>
+    <string name="scan_access">Для сканирования разрешите доступ к аудио в медиатеке</string>
+    <string name="scan_source">Источники</string>
+    <string name="scan_filters">Фильтры</string>
+    <string name="scan_duration">Длительность от</string>
+    <string name="scan_size">Размер файла от</string>
+    <string name="scan_seconds">%1$d сек.</string>
+    <string name="scan_kb">%1$d КБ</string>
+    <string name="scan_unlimited">Без ограничений</string>
+    <string name="scan_count">Выбрано %1$d из %2$d</string>
+    <string name="scan_hidden">Скрытые файлы</string>
+    <string name="scan_hidden_note">Только те, которые видит Android</string>
+    <string name="scan_voice">Пропускать голосовые записи</string>
+    <string name="scan_auto">Автообновление</string>
+    <string name="scan_auto_note">При добавлении и удалении файлов</string>
+    <string name="scan_now">Обновить</string>
+    <string name="scan_running">Поиск музыки…</string>
 </resources>

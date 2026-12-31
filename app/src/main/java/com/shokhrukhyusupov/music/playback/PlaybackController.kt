@@ -49,9 +49,15 @@ class PlaybackController @Inject constructor(
     private var pendingAction: ((MediaController) -> Unit)? = null
     private var progressJob: Job? = null
 
+    private var queueIds = emptyList<String>()
     private val tracksById = mutableMapOf<String, TrackUiModel>()
 
     private val playerListener = object : Player.Listener {
+        override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+            val player = controller ?: return
+            queueIds = List(player.mediaItemCount) { player.getMediaItemAt(it).mediaId }
+        }
+
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             val activeController = controller
             val duration = activeController?.duration?.coerceAtLeast(0L) ?: _state.value.durationMs
@@ -200,10 +206,11 @@ class PlaybackController @Inject constructor(
             .takeIf { it >= 0 } ?: return
         val currentState = _state.value
 
+        val sameQueue = queueIds.size == playlist.size && playlist.indices.all { queueIds[it] == playlist[it].track.id }
         cachePlaylist(playlist)
         _state.update { it.copy(errorMessage = null) }
 
-        if (currentState.currentTrackId == trackUi.track.id) {
+        if (sameQueue && currentState.currentTrackId == trackUi.track.id && currentState.errorMessage == null) {
             togglePlayPause()
             return
         }
@@ -223,6 +230,16 @@ class PlaybackController @Inject constructor(
             }
             syncPlayerUiState()
             startProgressTicker()
+        }
+    }
+
+    fun enqueue(item: TrackUiModel) {
+        runOrQueue { player ->
+            tracksById[item.track.id] = item
+            queueIds = queueIds + item.track.id
+            val empty = player.mediaItemCount == 0
+            player.addMediaItem(item.toMediaItem())
+            if (empty) player.prepare()
         }
     }
 
@@ -336,6 +353,7 @@ class PlaybackController @Inject constructor(
     }
 
     private fun cachePlaylist(playlist: List<TrackUiModel>) {
+        queueIds = playlist.map { it.track.id }
         tracksById.clear()
         playlist.forEach { item ->
             tracksById[item.track.id] = item

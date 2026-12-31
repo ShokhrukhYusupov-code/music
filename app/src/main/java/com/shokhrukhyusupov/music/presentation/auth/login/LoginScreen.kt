@@ -38,6 +38,7 @@ fun LoginScreen(
     onPhoneChanged: (String) -> Unit,
     onPasswordChanged: (String) -> Unit,
     onPasswordVisibilityChanged: (Boolean) -> Unit,
+    onGuest: () -> Unit,
     onLoginClick: () -> Unit
 ) {
     val focusManager = LocalFocusManager.current
@@ -86,7 +87,11 @@ fun LoginScreen(
                     onPasswordVisibilityChanged = onPasswordVisibilityChanged
                 )
             }
+            state.error?.let {
+                Text(text = stringResource(it), color = MaterialTheme.colorScheme.error)
+            }
             PrimaryButton(
+                enabled = !state.isLoading,
                 onClick = {
                     focusManager.clearFocus()
                     onLoginClick()
@@ -94,6 +99,9 @@ fun LoginScreen(
                 text = stringResource(R.string.sign_in),
                 modifier = Modifier.fillMaxWidth()
             )
+            androidx.compose.material3.TextButton(onClick = onGuest, enabled = !state.isLoading) {
+                Text(stringResource(R.string.listen_guest))
+            }
         }
     }
 }

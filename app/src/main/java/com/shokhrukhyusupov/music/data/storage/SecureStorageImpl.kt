@@ -27,6 +27,8 @@ class SecureStorageImpl @Inject constructor(
         val USER_ID = stringPreferencesKey("user_id")
     }
 
+    override val guestFlow = context.dataStore.data.map { it[PreferencesKeys.USER_ID] == "guest" }
+
     override val accessTokenFlow: Flow<String?> = context.dataStore.data
         .map { preferences ->
             preferences[PreferencesKeys.ACCESS_TOKEN]?.let { decrypt(it) }

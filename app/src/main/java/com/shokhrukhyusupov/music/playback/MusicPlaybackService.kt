@@ -9,7 +9,11 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 
+@dagger.hilt.android.AndroidEntryPoint
 class MusicPlaybackService : MediaSessionService() {
+    @javax.inject.Inject lateinit var deviceMusic: com.shokhrukhyusupov.music.data.datasource.local.DeviceMusic
+
+    @javax.inject.Inject lateinit var queue: PlaybackQueue
 
     private var player: ExoPlayer? = null
     private var mediaSession: MediaSession? = null
@@ -29,6 +33,20 @@ class MusicPlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
 
+        exoPlayer.addListener(object : androidx.media3.common.Player.Listener {
+            private var recorded = false
+            override fun onMediaItemTransition(item: androidx.media3.common.MediaItem?, reason: Int) {
+                recorded = false
+            }
+
+            override fun onEvents(player: androidx.media3.common.Player, events: androidx.media3.common.Player.Events) {
+                if (!recorded && player.isPlaying) {
+                    player.currentMediaItem?.let { deviceMusic.updateListening(it.mediaId) }
+                    recorded = true
+                }
+            }
+        })
+        queue.attach(exoPlayer)
         player = exoPlayer
         mediaSession = MediaSession.Builder(this, exoPlayer).build()
     }
@@ -45,6 +63,7 @@ class MusicPlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        queue.attach(null)
         mediaSession?.run {
             player.release()
             release()

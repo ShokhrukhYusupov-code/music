@@ -1,5 +1,6 @@
 package com.shokhrukhyusupov.music.presentation.playlist
 
+import com.shokhrukhyusupov.music.presentation.track.rememberTrackMenu
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -51,15 +52,13 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
+import com.shokhrukhyusupov.music.core.ui.component.EmptyState
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.shokhrukhyusupov.music.R
 import com.shokhrukhyusupov.music.core.ui.component.AppScaffold
 import com.shokhrukhyusupov.music.core.ui.component.track.TrackRow
-import com.shokhrukhyusupov.music.core.ui.component.trackactions.TrackActionsBottomSheet
 import com.shokhrukhyusupov.music.core.ui.theme.dimensions
 import com.shokhrukhyusupov.music.presentation.model.TrackUiModel
 
@@ -91,7 +90,7 @@ fun PlaylistDetailScreen(
         }
     }
 
-    var selectedTrack by remember { mutableStateOf<TrackUiModel?>(null) }
+    val openMenu = rememberTrackMenu(onRemove = onRemoveTrack)
 
     val dimensions = MaterialTheme.dimensions
     val density = LocalDensity.current
@@ -143,9 +142,11 @@ fun PlaylistDetailScreen(
 
                 if (tracks.isEmpty()) {
                     item(key = "empty") {
-                        PlaylistEmptyState(
-                            onAddTracksClick = onAddTracksClick,
-                            minHeight = emptyMinHeight,
+                        EmptyState(
+                            message = stringResource(R.string.playlist_empty_tracks),
+                            actionLabel = stringResource(R.string.playlist_add_tracks),
+                            onAction = onAddTracksClick,
+                            modifier = Modifier.heightIn(min = emptyMinHeight),
                         )
                     }
                 } else {
@@ -154,24 +155,11 @@ fun PlaylistDetailScreen(
                         currentTrackId = currentTrackId,
                         isPlaying = isPlaying,
                         onTrackClick = onTrackClick,
-                        onTrackMoreClick = { selectedTrack = it },
+                        onTrackMoreClick = openMenu,
                     )
                 }
             }
         }
-    }
-
-    selectedTrack?.let { item ->
-        TrackActionsBottomSheet(
-            title = item.track.title,
-            subtitle = item.artistName,
-            coverUrl = item.track.coverUrl,
-            onDismiss = { selectedTrack = null },
-            onRemoveFromPlaylistClick = {
-                onRemoveTrack(item.track.id)
-                selectedTrack = null
-            },
-        )
     }
 }
 
@@ -261,41 +249,6 @@ private fun LazyListScope.playlistTrackItems(
             onClick = { onTrackClick(item) },
             onMoreClick = { onTrackMoreClick(item) },
         )
-    }
-}
-
-@Composable
-private fun PlaylistEmptyState(
-    onAddTracksClick: () -> Unit,
-    minHeight: Dp,
-    modifier: Modifier = Modifier,
-) {
-    val dimensions = MaterialTheme.dimensions
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = minHeight)
-            .padding(
-                horizontal = dimensions.spacingLarge,
-                vertical = dimensions.spacingLarge,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(dimensions.spacingMedium),
-        ) {
-            Text(
-                text = stringResource(R.string.playlist_empty_tracks),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Button(onClick = onAddTracksClick) {
-                Text(text = stringResource(R.string.playlist_add_tracks))
-            }
-        }
     }
 }
 

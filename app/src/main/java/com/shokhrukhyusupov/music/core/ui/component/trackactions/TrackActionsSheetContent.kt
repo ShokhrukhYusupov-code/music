@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.filled.AddCircleOutline
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.outlined.Album
 import androidx.compose.material.icons.rounded.PeopleOutline
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
@@ -38,6 +40,8 @@ fun TrackActionsSheetContent(
     subtitle: String,
     modifier: Modifier = Modifier,
     coverUrl: String? = null,
+    favorite: Boolean = false,
+    onFavoriteClick: (() -> Unit)? = null,
     onShareClick: (() -> Unit)? = null,
     onAddToPlaylistClick: (() -> Unit)? = null,
     onRemoveFromPlaylistClick: (() -> Unit)? = null,
@@ -64,6 +68,14 @@ fun TrackActionsSheetContent(
             modifier = Modifier.padding(top = dimensions.spacingSmall),
             color = colors.outlineVariant,
         )
+
+        onFavoriteClick?.let {
+            TrackActionRow(
+                icon = if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                label = stringResource(if (favorite) R.string.unfavorite else R.string.favorite),
+                onClick = it,
+            )
+        }
 
         onShareClick?.let {
             TrackActionRow(

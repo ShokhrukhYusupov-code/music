@@ -30,6 +30,9 @@ fun TrackRow(
     coverUrl: String?,
     modifier: Modifier = Modifier,
     trackNumber: Int? = null,
+    enabled: Boolean = true,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
     isPlaying: Boolean = false,
     onClick: () -> Unit,
     onMoreClick: (() -> Unit)? = null,
@@ -44,7 +47,7 @@ fun TrackRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(
                 start = dims.screenPadding,
                 end = if (onMoreClick != null) dims.paddingExtraSmall
@@ -55,6 +58,7 @@ fun TrackRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(dims.paddingMedium),
     ) {
+        leading?.invoke()
         if (trackNumber != null) {
             Text(
                 text = trackNumber.toString(),
@@ -94,6 +98,7 @@ fun TrackRow(
             )
         }
 
+        trailing?.invoke()
         onMoreClick?.let { onMoreClick ->
             IconButton(onClick = onMoreClick) {
                 Icon(

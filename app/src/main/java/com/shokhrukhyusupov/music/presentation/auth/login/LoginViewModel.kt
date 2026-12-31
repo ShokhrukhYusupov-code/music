@@ -14,26 +14,39 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class LoginViewModel @Inject constructor(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     fun onPhoneChanged(phone: String) {
-        _uiState.update { it.copy(phone = phone, error = null) }
+        _uiState.update { it.copy(phone = phone, phoneError = null, error = null) }
     }
 
     fun onPasswordChanged(password: String) {
-        _uiState.update { it.copy(password = password, error = null) }
+        _uiState.update { it.copy(password = password, passwordError = null, error = null) }
     }
 
     fun onPasswordVisibilityChanged(passwordVisible: Boolean) {
         _uiState.update { it.copy(passwordVisible = passwordVisible) }
     }
 
+    fun guest() {
+        if (_uiState.value.isLoading) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            try {
+                authRepository.guest()
+            } catch (_: java.io.IOException) {
+                _uiState.update { it.copy(isLoading = false, error = R.string.folder_error) }
+            }
+        }
+    }
+
     fun login() {
         val currentState = _uiState.value
+        if (currentState.isLoading) return
 
         val phoneError = if (currentState.phone.isBlank()) {
             R.string.error_phone_required
@@ -58,20 +71,16 @@ class LoginViewModel @Inject constructor(
             return
         }
 
+        _uiState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
 
             val result = authRepository.login(
                 currentState.phone,
                 currentState.password
             )
 
-            _uiState.update { it.copy(isLoading = false) }
-
-            result.onFailure { throwable ->
-                _uiState.update {
-                    it.copy(error = throwable.localizedMessage ?: "Ошибка входа")
-                }
+            _uiState.update {
+                it.copy(isLoading = false, error = if (result.isFailure) R.string.login_failed else null)
             }
         }
     }

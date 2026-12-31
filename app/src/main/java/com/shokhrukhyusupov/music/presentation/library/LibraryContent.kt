@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import com.shokhrukhyusupov.music.core.ui.component.EmptyState
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -16,17 +16,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.res.stringResource
+import com.shokhrukhyusupov.music.R
+import com.shokhrukhyusupov.music.domain.model.Playlist
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.shokhrukhyusupov.music.core.ui.component.PlaylistRow
 
-private const val LOAD_MORE_BUFFER = 3
 
 @Composable
 internal fun LibraryLoading(modifier: Modifier = Modifier) {
@@ -47,37 +44,32 @@ internal fun LibraryError(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(text = message, color = MaterialTheme.colorScheme.error)
-            Button(onClick = onRetry) { Text("Повторить") }
+            Button(onClick = onRetry) { Text(stringResource(R.string.library_retry)) }
         }
     }
 }
 
 @Composable
 internal fun LibraryPlaylists(
-    state: LibraryUiState.Success,
-    tab: LibraryTab,
+    playlists: List<Playlist>,
+    emptyText: String,
+    emptyAction: String,
+    onEmptyAction: () -> Unit,
     listState: LazyListState,
     contentPadding: PaddingValues,
     onPlaylistClick: (String) -> Unit,
     onMoreClick: (String) -> Unit,
-    onLoadMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val playlists = remember(state.playlists, tab) { state.playlists.filterFor(tab) }
-    val isPaged = tab == LibraryTab.PLAYLISTS
-
     if (playlists.isEmpty()) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(if (isPaged) "У вас пока нет плейлистов" else "Здесь пока пусто")
-        }
+        EmptyState(
+            message = emptyText,
+            actionLabel = emptyAction,
+            onAction = onEmptyAction,
+            modifier = modifier.fillMaxSize().padding(contentPadding),
+        )
         return
     }
-
-    LoadMoreEffect(
-        listState = listState,
-        enabled = isPaged && !state.isLoadingMore && !state.endReached,
-        onLoadMore = onLoadMore,
-    )
 
     LazyColumn(
         state = listState,
@@ -94,41 +86,5 @@ internal fun LibraryPlaylists(
                 onMoreClick = { onMoreClick(playlist.id) },
             )
         }
-
-        if (isPaged && state.isLoadingMore) {
-            item(key = "loading_more") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator(Modifier.size(24.dp))
-                }
-            }
-        }
-    }
-}
-
-/** Вызывает [onLoadMore], когда до конца списка остаётся не больше [LOAD_MORE_BUFFER] элементов. */
-@Composable
-private fun LoadMoreEffect(
-    listState: LazyListState,
-    enabled: Boolean,
-    onLoadMore: () -> Unit,
-) {
-    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
-
-    val shouldLoadMore by remember(listState, enabled) {
-        derivedStateOf {
-            val info = listState.layoutInfo
-            val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: 0
-            enabled && info.totalItemsCount > 0 &&
-                    lastVisible >= info.totalItemsCount - LOAD_MORE_BUFFER
-        }
-    }
-
-    LaunchedEffect(shouldLoadMore) {
-        if (shouldLoadMore) currentOnLoadMore()
     }
 }

@@ -1,15 +1,14 @@
 package com.shokhrukhyusupov.music.presentation.library
 
-import com.shokhrukhyusupov.music.domain.model.Playlist
+import com.shokhrukhyusupov.music.R
 
-enum class LibraryTab(val label: String) {
-    PLAYLISTS("Playlists"),
-    ALBUMS("Albums"),
-    DOWNLOADED("Downloaded"),
-}
-
-internal fun List<Playlist>.filterFor(tab: LibraryTab): List<Playlist> = when (tab) {
-    LibraryTab.PLAYLISTS -> this
-    LibraryTab.ALBUMS -> filter { it.description?.contains("album", ignoreCase = true) == true }
-    LibraryTab.DOWNLOADED -> filter { !it.coverUri.isNullOrBlank() }
+enum class LibraryTab(@androidx.annotation.StringRes val label: Int) {
+    TRACKS(R.string.device_tracks),
+    PLAYLISTS(R.string.tab_playlists),
+    ARTISTS(R.string.device_artists),
+    FOLDERS(R.string.device_folders),
+    FAVORITES(R.string.device_favorites),
+    MIXES(R.string.device_mixes),
+    ALBUMS(R.string.tab_albums),
+    DOWNLOADED(R.string.tab_downloaded),
 }

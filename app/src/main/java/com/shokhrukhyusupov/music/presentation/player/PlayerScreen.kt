@@ -1,11 +1,14 @@
 package com.shokhrukhyusupov.music.presentation.player
 
+import com.shokhrukhyusupov.music.presentation.track.rememberTrackMenu
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -34,6 +37,7 @@ fun PlayerScreen(
     state: PlayerUiState,
     snackbarHostState: SnackbarHostState,
     onBackClick: () -> Unit,
+    onQueue: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onPreviousClick: () -> Unit,
     onNextClick: () -> Unit,
@@ -42,6 +46,7 @@ fun PlayerScreen(
     onCycleRepeat: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val openMenu = rememberTrackMenu()
     val track = state.currentTrack
     val dimensions = MaterialTheme.dimensions
 
@@ -51,6 +56,14 @@ fun PlayerScreen(
         topBar = {
             TopAppBar(
                 title = { Text(text = stringResource(R.string.player_now_playing)) },
+                actions = {
+                    IconButton(onClick = onQueue) {
+                        Icon(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.queue_title))
+                    }
+                    if (track != null) IconButton(onClick = { openMenu(track) }) {
+                        Icon(Icons.Rounded.MoreVert, stringResource(R.string.track_actions))
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(

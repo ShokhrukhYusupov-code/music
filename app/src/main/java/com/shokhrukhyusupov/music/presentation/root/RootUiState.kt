@@ -11,5 +11,6 @@ sealed interface RootUiState {
     data class Ready(
         val isAuthenticated: Boolean,
         val settings: AppSettings,
+        val guest: Boolean = false,
     ) : RootUiState
 }

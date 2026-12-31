@@ -1,5 +1,7 @@
 package com.shokhrukhyusupov.music.domain.model
 
+enum class TrackSource { DEVICE, REMOTE, DOWNLOADED }
+
 data class Track(
     val id: String,
     val title: String,
@@ -8,4 +10,9 @@ data class Track(
     val duration: Long,
     val coverUrl: String?,
     val audioUrl: String? = null,
+    val source: TrackSource = TrackSource.REMOTE,
+    val artistName: String? = null,
+    val albumName: String? = null,
+    val folder: String = "",
+    val added: Long = 0,
 )
