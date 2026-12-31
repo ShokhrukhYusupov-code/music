@@ -1,6 +1,7 @@
 package com.shokhrukhyusupov.music.presentation.playlist
 
 import androidx.lifecycle.SavedStateHandle
+import com.shokhrukhyusupov.music.domain.model.FAVORITES_ID
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shokhrukhyusupov.music.domain.model.Track
@@ -61,7 +62,11 @@ class PlaylistDetailViewModel @Inject constructor(
                 }
 
                 var error: String? = null
-                if (playlist.trackIds.any { it !in catalog }) {
+                if (playlistId == FAVORITES_ID) {
+                    for (track in device.catalog.value.tracks) {
+                        catalog[track.id] = track.toUiModel(null)
+                    }
+                } else if (playlist.trackIds.any { it !in catalog }) {
                     val tracks = trackRepository.getTracks()
                     val artists = artistRepository.getArtists()
                     val names = artists.getOrDefault(emptyList()).associateBy { it.id }

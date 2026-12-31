@@ -32,7 +32,7 @@ class LibraryViewModel @Inject constructor(
             try {
                 val entries = playlistRepository.getLibraryEntries().getOrThrow()
                 val ids = entries.mapTo(hashSetOf()) { it.id }
-                val folders = folderStore.read().map { it.copy(playlistIds = it.playlistIds.intersect(ids)) }
+                val folders = folderStore.read().map { it.copy(itemIds = it.itemIds.intersect(ids)) }
                 _uiState.value = LibraryUiState.Success(entries, folders, folderStore.readOrder())
             } catch (e: CancellationException) {
                 throw e

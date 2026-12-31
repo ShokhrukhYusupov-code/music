@@ -1,5 +1,8 @@
 package com.shokhrukhyusupov.music.presentation.library
 
+import com.shokhrukhyusupov.music.core.ui.component.rememberScrollingHeader
+import androidx.compose.foundation.background
+import com.shokhrukhyusupov.music.core.ui.component.FilteredContent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.padding
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -16,48 +19,37 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import com.shokhrukhyusupov.music.presentation.device.DeviceGroupDetail
 import com.shokhrukhyusupov.music.R
 import com.shokhrukhyusupov.music.domain.model.LibraryFolder
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shokhrukhyusupov.music.core.ui.component.AppScaffold
 import com.shokhrukhyusupov.music.core.ui.component.PlaylistActionsBottomSheet
 import com.shokhrukhyusupov.music.presentation.library.component.CreatePlaylistDialog
-import kotlin.math.roundToInt
 
 @Serializable private data object LibraryList
+@Serializable private data class DeviceGroup(val tab: LibraryTab, val id: String)
 @Serializable private data class FolderSettings(val id: String? = null)
 
-private val HeaderEstimate = 96.dp // top bar + чипы, до первого измерения
 private val ListSpacing = 8.dp
-private val FabClearance = 88.dp
 
 /** Все действия экрана в одном месте — UI не знает про ViewModel. */
 @Immutable
@@ -92,17 +84,22 @@ fun LibraryScreen(
     }
 
     val nav = rememberNavController()
-    var folderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var filters by rememberSaveable { mutableStateOf(emptyList<String>()) }
     MusicNavHost(navController = nav, startDestination = LibraryList, modifier = modifier) {
         composable<LibraryList> {
             LibraryScreenContent(
                 uiState = uiState,
                 actions = actions,
-                folderId = folderId,
-                selectFolder = { folderId = it },
+                filters = filters,
+                onFiltersChange = { filters = it },
+                openGroup = { tab, id -> nav.navigate(DeviceGroup(tab, id)) { launchSingleTop = true } },
                 editFolder = { nav.navigate(FolderSettings(it?.id)) { launchSingleTop = true } },
                 onOpenDrawer = onOpenDrawer,
             )
+        }
+        composable<DeviceGroup> { entry ->
+            val group = entry.toRoute<DeviceGroup>()
+            DeviceGroupDetail(group.tab, group.id, onBack = { nav.popBackStack() })
         }
         composable<FolderSettings> { entry ->
             val id = entry.toRoute<FolderSettings>().id
@@ -116,7 +113,7 @@ fun LibraryScreen(
                     onDismiss = { nav.popBackStack() },
                     onCommit = { folder ->
                         actions.changeFolder(folder, false)
-                        folderId = folder.id
+                        if (folder.id !in filters) filters = filters + folder.id
                         nav.popBackStack()
                     },
                 )
@@ -125,27 +122,25 @@ fun LibraryScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LibraryScreenContent(
     uiState: LibraryUiState,
     actions: LibraryActions,
-    folderId: String?,
-    selectFolder: (String?) -> Unit,
+    filters: List<String>,
+    onFiltersChange: (List<String>) -> Unit,
     editFolder: (LibraryFolder?) -> Unit,
+    openGroup: (LibraryTab, String) -> Unit,
     modifier: Modifier = Modifier,
     onOpenDrawer: () -> Unit = {}
 ) {
     val device: DeviceMusicViewModel = hiltViewModel()
+    val history by device.history.collectAsStateWithLifecycle()
     val catalog by device.music.catalog.collectAsStateWithLifecycle()
     LaunchedEffect(device) { device.music.refresh(false) }
     val listState = rememberLazyListState()
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    val headerState = scrollBehavior.state
+    val header = rememberScrollingHeader(listState)
 
-    var selectedTab by rememberSaveable { mutableStateOf(LibraryTab.TRACKS) }
     var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
     val library = uiState as? LibraryUiState.Success
     val folders = library?.folders.orEmpty()
     val guest = com.shokhrukhyusupov.music.presentation.root.LocalGuest.current
@@ -155,49 +150,19 @@ private fun LibraryScreenContent(
             android.widget.Toast.makeText(context, R.string.folder_error, android.widget.Toast.LENGTH_SHORT).show()
         }
     }
-    LaunchedEffect(catalog.options.hiddenTabs) {
-        if (selectedTab.name in catalog.options.hiddenTabs) selectedTab = LibraryTab.PLAYLISTS
-    }
-    val activeFolder = folders.find { it.id == folderId }
-    LaunchedEffect(folderId, selectedTab) {
-        headerState.heightOffset = 0f
-        listState.scrollToItem(0)
+    LaunchedEffect(catalog.options.hiddenTabs, folders, library != null) {
+        if (library != null) {
+            val valid = filters.filter { id ->
+                folders.any { it.id == id } ||
+                    (id !in catalog.options.hiddenTabs && LibraryTab.entries.any { it.name == id })
+            }
+            if (valid != filters) onFiltersChange(valid)
+        }
     }
     var selectedPlaylistId by rememberSaveable { mutableStateOf<String?>(null) }
 
-    // Высота шапки: сначала оценка, затем реальное измерение.
-    val density = LocalDensity.current
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    var headerHeightPx by remember {
-        mutableIntStateOf(with(density) { (statusBarTop + HeaderEstimate).roundToPx() })
-    }
-
-    // Список вообще можно прокрутить? Если нет — шапка не должна двигаться.
-    val canScroll by remember {
-        derivedStateOf { listState.canScrollForward || listState.canScrollBackward }
-    }
-    val atTop by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex == 0 &&
-                    listState.firstVisibleItemScrollOffset == 0
-        }
-    }
-
-    // Шапка возвращается на место вверху списка или когда сворачивать нечего.
-    LaunchedEffect(atTop, canScroll) {
-        if (atTop || !canScroll) headerState.heightOffset = 0f
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            // Подключаем scroll-behavior только если список скроллится:
-            // иначе жест по короткому списку всё равно дёргал бы шапку.
-            .then(
-                if (canScroll && (activeFolder != null || selectedTab == LibraryTab.PLAYLISTS)) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-                else Modifier
-            )
-    ) {
+    val headerHeight = with(LocalDensity.current) { header.heightPx.toDp() }
+    Box(modifier = modifier.fillMaxSize().nestedScroll(header)) {
         AppScaffold { scaffoldPadding ->
             when (uiState) {
                 is LibraryUiState.Loading -> LibraryLoading()
@@ -207,44 +172,39 @@ private fun LibraryScreenContent(
                     onRetry = actions.onRetry,
                 )
 
-                is LibraryUiState.Success -> if (activeFolder == null && selectedTab != LibraryTab.PLAYLISTS) {
-                    DeviceBrowser(
-                        tab = selectedTab,
-                        modifier = Modifier.padding(top = with(density) { headerHeightPx.toDp() }),
-                        model = device,
-                    )
-                } else LibraryPlaylists(
-                    playlists = remember(uiState.playlists, activeFolder, selectedTab) {
-                        if (activeFolder == null) uiState.playlists
-                        else uiState.playlists.filter { it.id in activeFolder.playlistIds }
-                    },
-                    emptyText = stringResource(
-                        if (activeFolder != null) R.string.folder_empty else R.string.library_empty,
-                    ),
-                    emptyAction = stringResource(
-                        when {
-                            uiState.playlists.isEmpty() -> R.string.create_playlist
-                            activeFolder != null -> R.string.folder_add_playlists
-                            else -> R.string.show_playlists
+                is LibraryUiState.Success -> FilteredContent(filters, listState, header) { displayed ->
+                    val activeFolders = folders.filter { it.id in displayed }
+                    val singleFolder = activeFolders.singleOrNull()?.takeIf { displayed.size == 1 }
+                    if (activeFolders.isEmpty() && displayed.isNotEmpty() &&
+                        LibraryTab.PLAYLISTS.name !in displayed && (!catalog.allowed || catalog.failed)
+                    ) {
+                        DeviceBrowser(Modifier.padding(top = headerHeight), device)
+                    } else LibraryPlaylists(
+                        filters = displayed,
+                        activeFolders = activeFolders,
+                        artistAvatars = device.artistAvatars,
+                        catalog = catalog,
+                        history = history,
+                        playlists = uiState.playlists,
+                        openGroup = openGroup,
+                        onEmptyAction = {
+                            when {
+                                singleFolder == null -> onFiltersChange(emptyList())
+                                uiState.playlists.isEmpty() -> actions.onShowCreateDialog(true)
+                                else -> editFolder(singleFolder)
+                            }
                         },
-                    ),
-                    onEmptyAction = {
-                        when {
-                            uiState.playlists.isEmpty() -> actions.onShowCreateDialog(true)
-                            activeFolder != null -> editFolder(activeFolder)
-                            else -> selectedTab = LibraryTab.PLAYLISTS
-                        }
-                    },
-                    listState = listState,
-                    contentPadding = PaddingValues(
-                        top = with(density) { headerHeightPx.toDp() } + ListSpacing,
-                        start = 16.dp,
-                        end = 16.dp,
-                        bottom = scaffoldPadding.calculateBottomPadding() + FabClearance,
-                    ),
-                    onPlaylistClick = actions.onPlaylistClick,
-                    onMoreClick = { selectedPlaylistId = it },
-                )
+                        listState = listState,
+                        contentPadding = PaddingValues(
+                            top = headerHeight + ListSpacing,
+                            start = 16.dp,
+                            end = 16.dp,
+                            bottom = scaffoldPadding.calculateBottomPadding(),
+                        ),
+                        onPlaylistClick = actions.onPlaylistClick,
+                        onMoreClick = { selectedPlaylistId = it },
+                    )
+                }
             }
         }
 
@@ -255,69 +215,28 @@ private fun LibraryScreenContent(
             order = library?.order.orEmpty(),
             onReorder = actions.reorderTabs,
             folders = folders,
-            activeFolder = activeFolder,
-            onFolderClick = { selectFolder(it.id) },
+            filters = filters,
+            onFiltersChange = onFiltersChange,
             onEditFolder = editFolder,
             onDeleteFolder = { deleteId = it.id },
-            selectedTab = selectedTab,
-            onTabSelected = {
-                selectFolder(null)
-                selectedTab = it
-                headerState.heightOffset = 0f
-            },
             onShowCreateDialog = {
-                selectFolder(null)
-                selectedTab = LibraryTab.PLAYLISTS
+                onFiltersChange(listOf(LibraryTab.PLAYLISTS.name))
                 actions.onShowCreateDialog(true)
             },
             onOpenDrawer = onOpenDrawer,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .onSizeChanged {
-                    headerHeightPx = it.height
-                    headerState.heightOffsetLimit = -it.height.toFloat()
-                }
-                .offset { IntOffset(0, headerState.heightOffset.roundToInt()) },
+                .then(header.modifier)
+                .background(MaterialTheme.colorScheme.background),
         )
 
         if (uiState is LibraryUiState.Success) {
             folders.find { it.id == deleteId }?.let { folder ->
-                var busy by remember { mutableStateOf(false) }
-                var failed by remember { mutableStateOf(false) }
-                AlertDialog(
-                    onDismissRequest = { if (!busy) deleteId = null },
-                    title = { Text(stringResource(R.string.folder_delete)) },
-                    text = {
-                        Text(if (failed) stringResource(R.string.folder_error)
-                            else stringResource(R.string.folder_confirm, folder.name))
-                    },
-                    dismissButton = {
-                        TextButton(enabled = !busy, onClick = { deleteId = null }) {
-                            Text(stringResource(android.R.string.cancel))
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(enabled = !busy, onClick = {
-                            busy = true
-                            scope.launch {
-                                try {
-                                    actions.changeFolder(folder, true)
-                                    if (folder.id == folderId) {
-                                        selectFolder(null)
-                                        selectedTab = LibraryTab.PLAYLISTS
-                                    }
-                                    deleteId = null
-                                } catch (_: java.io.IOException) {
-                                    failed = true
-                                    busy = false
-                                }
-                            }
-                        }) {
-                            Text(stringResource(R.string.folder_delete), color = MaterialTheme.colorScheme.error)
-                        }
-                    },
-                )
+                DeleteFilterDialog(stringResource(R.string.folder_confirm, folder.name), { deleteId = null }) {
+                    actions.changeFolder(folder, true)
+                    onFiltersChange(filters - folder.id)
+                }
             }
             LibraryOverlays(
                 state = uiState,
@@ -357,4 +276,41 @@ private fun LibraryOverlays(
             onCreate = actions.onCreatePlaylist,
         )
     }
+}
+
+
+@Composable
+internal fun DeleteFilterDialog(message: String, onDismiss: () -> Unit, onDelete: suspend () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.folder_delete)) },
+        text = {
+            Text(if (failed) stringResource(R.string.folder_error)
+                else message)
+        },
+        dismissButton = {
+            TextButton(enabled = !busy, onClick = { onDismiss() }) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy, onClick = {
+                busy = true
+                scope.launch {
+                    try {
+                        onDelete()
+                        onDismiss()
+                    } catch (_: java.io.IOException) {
+                        failed = true
+                        busy = false
+                    }
+                }
+            }) {
+                Text(stringResource(R.string.folder_delete), color = MaterialTheme.colorScheme.error)
+            }
+        },
+    )
 }

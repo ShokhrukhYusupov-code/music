@@ -64,17 +64,43 @@ class DeviceMusic @Inject constructor(
         Json.decodeFromString<Map<String, Listening>>(raw)
     }.flowOn(Dispatchers.Default)
 
+    val favorites = history.combine(catalog) { entries, library ->
+        Playlist(
+            id = FAVORITES_ID,
+            userId = storage.getUserId().orEmpty(),
+            title = context.getString(com.shokhrukhyusupov.music.R.string.device_favorites),
+            trackIds = library.tracks.mapNotNull { track ->
+                track.id.takeIf { entries[it]?.favorite == true }
+            },
+        )
+    }.distinctUntilChanged().flowOn(Dispatchers.Default)
+
+    private suspend fun editListening(ids: Set<String>, transform: (Listening) -> Listening) {
+        val key = historyKey(storage.getUserId() ?: return)
+        preferences.edit { prefs ->
+            val map = Json.decodeFromString<Map<String, Listening>>(prefs[key] ?: "{}").toMutableMap()
+            for (id in ids) map[id] = transform(map[id] ?: Listening())
+            prefs[key] = Json.encodeToString(map)
+        }
+    }
+
+    suspend fun setFavorites(ids: Set<String>, value: Boolean): Result<Unit> = try {
+        require(ids.all { it.startsWith("device:") })
+        editListening(ids) { it.copy(favorite = value) }
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
     fun updateListening(id: String, favorite: Boolean = false) {
         if (!id.startsWith("device:")) return
         scope.launch {
-            val key = historyKey(storage.getUserId() ?: return@launch)
             try {
-                preferences.edit { prefs ->
-                    val map = Json.decodeFromString<Map<String, Listening>>(prefs[key] ?: "{}").toMutableMap()
-                    val old = map[id] ?: Listening()
-                    map[id] = if (favorite) old.copy(favorite = !old.favorite)
-                        else old.copy(plays = old.plays + 1, last = System.currentTimeMillis())
-                    prefs[key] = Json.encodeToString(map)
+                editListening(setOf(id)) { old ->
+                    if (favorite) old.copy(favorite = !old.favorite)
+                    else old.copy(plays = old.plays + 1, last = System.currentTimeMillis())
                 }
             } catch (_: java.io.IOException) {
                 state.update { it.copy(failed = true) }

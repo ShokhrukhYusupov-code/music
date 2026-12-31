@@ -1,5 +1,6 @@
 package com.shokhrukhyusupov.music.presentation.playlist.addtracks
 
+import com.shokhrukhyusupov.music.domain.model.FAVORITES_ID
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,6 +21,7 @@ import javax.inject.Inject
 @HiltViewModel
 class AddTracksToPlaylistViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
+    private val device: com.shokhrukhyusupov.music.data.datasource.local.DeviceMusic,
     private val playlistRepository: PlaylistRepository,
     private val trackRepository: TrackRepository,
     private val artistRepository: ArtistRepository,
@@ -41,9 +43,10 @@ class AddTracksToPlaylistViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
+            val tracksResult = if (playlistId == FAVORITES_ID) Result.success(device.scan().tracks)
+                else trackRepository.getTracks()
             val playlistResult = playlistRepository.getPlaylistById(playlistId)
-            val tracksResult = trackRepository.getTracks()
-            val artistsResult = artistRepository.getArtists()
+            val artistsResult = if (playlistId == FAVORITES_ID) Result.success(emptyList()) else artistRepository.getArtists()
 
             playlistResult.fold(
                 onSuccess = { playlist ->

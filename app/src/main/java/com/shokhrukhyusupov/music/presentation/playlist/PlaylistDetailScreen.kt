@@ -72,15 +72,17 @@ fun PlaylistDetailScreen(
     modifier: Modifier = Modifier,
     title: String,
     coverUri: String? = null,
+    customCover: (@Composable (Modifier) -> Unit)? = null,
+    emptyMessage: String = stringResource(R.string.playlist_empty_tracks),
     tracks: List<TrackUiModel>,
     currentTrackId: String?,
     isPlaying: Boolean,
     snackbarHostState: SnackbarHostState,
     onBackClick: () -> Unit,
-    onAddTracksClick: () -> Unit,
+    onAddTracksClick: (() -> Unit)?,
     onPlayAll: () -> Unit,
     onTrackClick: (TrackUiModel) -> Unit,
-    onRemoveTrack: (String) -> Unit,
+    onRemoveTrack: ((String) -> Unit)?,
 ) {
     val listState = rememberLazyListState()
     val showCollapsedTitle by remember {
@@ -130,6 +132,7 @@ fun PlaylistDetailScreen(
                     PlaylistHeroHeader(
                         title = title,
                         coverUrl = coverUri,
+                        customCover = customCover,
                         tracksCount = tracks.size,
                         hasTracks = tracks.isNotEmpty(),
                         onPlayAll = onPlayAll,
@@ -143,9 +146,9 @@ fun PlaylistDetailScreen(
                 if (tracks.isEmpty()) {
                     item(key = "empty") {
                         EmptyState(
-                            message = stringResource(R.string.playlist_empty_tracks),
-                            actionLabel = stringResource(R.string.playlist_add_tracks),
-                            onAction = onAddTracksClick,
+                            message = emptyMessage,
+                            actionLabel = stringResource(if (onAddTracksClick == null) R.string.cd_navigate_back else R.string.playlist_add_tracks),
+                            onAction = onAddTracksClick ?: onBackClick,
                             modifier = Modifier.heightIn(min = emptyMinHeight),
                         )
                     }
@@ -171,7 +174,7 @@ private fun PlaylistTopBar(
     canPlayAll: Boolean,
     onBackClick: () -> Unit,
     onPlayAll: () -> Unit,
-    onAddTracksClick: () -> Unit,
+    onAddTracksClick: (() -> Unit)?,
 ) {
     val targetContainerColor = if (showTitle) {
         MaterialTheme.colorScheme.surfaceContainerHighest
@@ -211,7 +214,7 @@ private fun PlaylistTopBar(
                     )
                 }
             }
-            AnimatedVisibility(visible = showTitle) {
+            if (onAddTracksClick != null) AnimatedVisibility(visible = showTitle) {
                 IconButton(onClick = onAddTracksClick) {
                     Icon(
                         imageVector = Icons.Default.Add,
@@ -256,10 +259,11 @@ private fun LazyListScope.playlistTrackItems(
 private fun PlaylistHeroHeader(
     title: String,
     coverUrl: String?,
+    customCover: (@Composable (Modifier) -> Unit)?,
     tracksCount: Int,
     hasTracks: Boolean,
     onPlayAll: () -> Unit,
-    onAddTracksClick: () -> Unit,
+    onAddTracksClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val dimensions = MaterialTheme.dimensions
@@ -277,7 +281,7 @@ private fun PlaylistHeroHeader(
             horizontalArrangement = Arrangement.spacedBy(dimensions.spacingMedium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PlaylistCover(
+            if (customCover != null) customCover(Modifier.size(COVER_SIZE)) else PlaylistCover(
                 title = title,
                 coverUrl = coverUrl,
             )
@@ -348,7 +352,7 @@ private fun PlaylistCover(
 @Composable
 private fun PlaylistHeroActions(
     onPlayAll: () -> Unit,
-    onAddTracksClick: () -> Unit,
+    onAddTracksClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val dimensions = MaterialTheme.dimensions
@@ -365,7 +369,7 @@ private fun PlaylistHeroActions(
             Spacer(Modifier.width(BUTTON_ICON_GAP))
             Text(stringResource(R.string.playlist_play_all))
         }
-        OutlinedButton(onClick = onAddTracksClick) {
+        if (onAddTracksClick != null) OutlinedButton(onClick = onAddTracksClick) {
             Icon(Icons.Default.Add, contentDescription = null)
             Spacer(Modifier.width(BUTTON_ICON_GAP))
             Text(stringResource(R.string.playlist_add_tracks))

@@ -1,4 +1,4 @@
-package com.shokhrukhyusupov.music.presentation.library
+package com.shokhrukhyusupov.music.core.ui.component
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +42,14 @@ internal fun orderedTabs(ids: List<String>, saved: List<String>): List<String> {
     return remaining.toList() + existing
 }
 
+// Selection only changes presentation. Dragging always edits the saved order.
+internal fun pinnedTabs(ids: List<String>, filters: List<String>): List<String> {
+    val remaining = ids.toMutableSet()
+    return filters.filter { remaining.remove(it) } + remaining
+}
+
+private const val FILTER_MOVE_MS = 320
+
 internal fun List<String>.moveTab(from: Int, to: Int): List<String> = toMutableList().apply {
     add(to, removeAt(from))
 }
@@ -55,13 +64,13 @@ internal data class TabDrag(val index: Int, val start: Float, val centers: List<
 @Composable
 internal fun ReorderableTabs(
     ids: List<String>,
-    activeId: String,
+    filters: List<String>,
     reordering: Boolean,
     onReorder: (List<String>) -> Unit,
     content: @Composable (String) -> Unit,
 ) {
     val scroll = rememberScrollState()
-    val widths = remember { mutableMapOf<String, Int>() }
+    val widths = remember { mutableStateMapOf<String, Int>() }
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
     val gap = with(density) { 8.dp.roundToPx() }
@@ -74,16 +83,24 @@ internal fun ReorderableTabs(
     // Keep the original slots in place until release so pointer input survives every swap.
     fun offset(d: TabDrag) = finger + scroll.value - d.start
 
-    LaunchedEffect(activeId, ids.size) {
-        withFrameNanos { }
-        val index = ids.indexOf(activeId)
-        if (index < 0 || drag != null) return@LaunchedEffect
-        val start = ids.take(index).sumOf { (widths[it] ?: 0) + gap }
-        val end = start + (widths[activeId] ?: 0)
-        when {
-            start < scroll.value -> scroll.animateScrollTo(start)
-            end > scroll.value + scroll.viewportSize -> scroll.animateScrollTo(end - scroll.viewportSize)
+    val visualOrder = remember(ids, filters) { pinnedTabs(ids, filters) }
+    fun positions(order: List<String>): Map<String, Int> {
+        var start = 0
+        return order.associateWith { id ->
+            val left = start
+            start += (widths[id] ?: 0) + gap
+            left
         }
+    }
+    val original = positions(ids)
+    val target = positions(visualOrder)
+    val measured = ids.all { it in widths }
+
+    LaunchedEffect(filters, measured, reordering) {
+        if (!measured || reordering) return@LaunchedEffect
+        withFrameNanos { }
+        val end = visualOrder.takeWhile { it in filters }.sumOf { widths.getValue(it) + gap }
+        scroll.animateScrollTo((end - scroll.viewportSize).coerceAtLeast(0), tween(FILTER_MOVE_MS))
     }
 
     LaunchedEffect(drag) {
@@ -158,12 +175,18 @@ internal fun ReorderableTabs(
                     else -> 0f
                 }
                 val animated by animateFloatAsState(shift, tween(125), label = "tab shift")
+                val displacement = target.getValue(id) - original.getValue(id)
+                val pinOffset by animateFloatAsState(
+                    if (reordering || !measured) 0f else displacement.toFloat(),
+                    tween(FILTER_MOVE_MS), label = "Filter position",
+                )
                 Box(
                     Modifier.onSizeChanged { widths[id] = it.width }
-                        .zIndex(if (moving) 1f else 0f)
+                        .zIndex(if (moving) 2f else if (!reordering && id in filters) 1f else 0f)
                         .graphicsLayer {
                             translationX = direction * when {
                                 moving -> delta
+                                !reordering && measured -> pinOffset
                                 current == null -> 0f
                                 else -> animated
                             }

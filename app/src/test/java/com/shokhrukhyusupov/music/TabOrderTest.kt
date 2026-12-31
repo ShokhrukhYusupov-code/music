@@ -1,8 +1,9 @@
 package com.shokhrukhyusupov.music
 
-import com.shokhrukhyusupov.music.presentation.library.TabDrag
-import com.shokhrukhyusupov.music.presentation.library.moveTab
-import com.shokhrukhyusupov.music.presentation.library.orderedTabs
+import com.shokhrukhyusupov.music.core.ui.component.TabDrag
+import com.shokhrukhyusupov.music.core.ui.component.moveTab
+import com.shokhrukhyusupov.music.core.ui.component.orderedTabs
+import com.shokhrukhyusupov.music.core.ui.component.pinnedTabs
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -31,5 +32,16 @@ class TabOrderTest {
         assertEquals(1, drag.target(195f))
         assertEquals(2, drag.target(205f))
         assertEquals(3, drag.target(500f))
+    }
+
+    @Test
+    fun filtersMoveInSelectionOrderAndReturnToSavedSlots() {
+        val saved = ids.moveTab(0, 2)
+        assertEquals(listOf("DOWNLOADED", "ALBUMS", "PLAYLISTS", "folder"),
+            pinnedTabs(saved, listOf("DOWNLOADED", "ALBUMS")))
+        assertEquals(listOf("ALBUMS", "PLAYLISTS", "folder", "DOWNLOADED"),
+            pinnedTabs(saved, listOf("ALBUMS")))
+        assertEquals(saved, pinnedTabs(saved, emptyList()))
+        assertEquals(saved, pinnedTabs(saved, listOf("deleted", "PLAYLISTS", "PLAYLISTS")))
     }
 }

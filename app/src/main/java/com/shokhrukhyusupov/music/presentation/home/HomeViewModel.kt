@@ -1,8 +1,10 @@
 package com.shokhrukhyusupov.music.presentation.home
 
+import com.shokhrukhyusupov.music.data.repository.LibraryFolderStore
+import com.shokhrukhyusupov.music.domain.model.LibraryFolder
+import com.shokhrukhyusupov.music.domain.model.withFolder
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.shokhrukhyusupov.music.domain.model.Track
 import com.shokhrukhyusupov.music.domain.repository.ArtistRepository
 import com.shokhrukhyusupov.music.domain.repository.TrackRepository
 import com.shokhrukhyusupov.music.playback.PlaybackController
@@ -18,11 +20,16 @@ import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
+    store: LibraryFolderStore,
     private val device: com.shokhrukhyusupov.music.data.datasource.local.DeviceMusic,
     private val trackRepository: TrackRepository,
     private val artistRepository: ArtistRepository,
     private val playbackController: PlaybackController,
 ) : ViewModel() {
+
+    private val filterStore = store.forHome()
+    val catalog = device.catalog
+    fun refresh() = device.refresh(false)
 
     private val _uiState = MutableStateFlow(HomeUiState(isLoading = true))
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -31,8 +38,36 @@ class HomeViewModel @Inject constructor(
         playbackController.connect()
         observePlayback()
         viewModelScope.launch {
+            try {
+                val folders = filterStore.read()
+                val order = filterStore.readOrder()
+                _uiState.update { it.copy(folders = folders, order = order, filtersReady = true) }
+            } catch (e: java.io.IOException) {
+                _uiState.update { it.copy(errorMessage = e.message, filtersReady = true) }
+            }
+        }
+        viewModelScope.launch {
             device.scan()
             device.catalog.distinctUntilChangedBy { it.tracks }.collect { loadTracks() }
+        }
+    }
+
+    suspend fun changeFolder(folder: LibraryFolder, delete: Boolean) {
+        val folders = filterStore.update { current ->
+            if (delete) current.filterNot { it.id == folder.id } else current.withFolder(folder)
+        }
+        _uiState.update { it.copy(folders = folders) }
+    }
+
+    fun reorderTabs(order: List<String>) {
+        val previous = uiState.value.order
+        _uiState.update { it.copy(order = order) }
+        viewModelScope.launch {
+            try {
+                filterStore.saveOrder(order)
+            } catch (e: java.io.IOException) {
+                _uiState.update { if (it.order == order) it.copy(order = previous, errorMessage = e.message) else it }
+            }
         }
     }
 
@@ -79,9 +114,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun onTrackClick(track: Track) {
-        val queue = _uiState.value.tracks
-        val item = queue.find { it.track.id == track.id } ?: return
+    fun onTrackClick(item: TrackUiModel, queue: List<TrackUiModel>) {
         playbackController.onTrackUiClicked(item, queue)
     }
 

@@ -8,3 +8,5 @@ data class Playlist(
     val coverUri: String? = null,
     val trackIds: List<String> = emptyList(),
 )
+
+internal const val FAVORITES_ID = "builtin:favorites"

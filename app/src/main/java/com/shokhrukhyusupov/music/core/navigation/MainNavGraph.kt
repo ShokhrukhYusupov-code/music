@@ -18,8 +18,7 @@ fun NavGraphBuilder.mainGraph(
     onAddTracksClick: (String) -> Unit,
 ) {
     composable<AppRoute.Main.Home> {
-        if (com.shokhrukhyusupov.music.presentation.root.LocalGuest.current) SearchRoute()
-        else HomeRoute(
+        HomeRoute(
             onSearch = onSearch,
             onOpenDrawer = onOpenDrawer,
         )

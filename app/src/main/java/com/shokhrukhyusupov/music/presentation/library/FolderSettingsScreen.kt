@@ -19,6 +19,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shokhrukhyusupov.music.R
 import com.shokhrukhyusupov.music.domain.model.LibraryFolder
+import com.shokhrukhyusupov.music.core.ui.component.track.TrackRow
+import com.shokhrukhyusupov.music.presentation.model.TrackUiModel
+import com.shokhrukhyusupov.music.presentation.home.HomeTab
 import com.shokhrukhyusupov.music.domain.model.Playlist
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -34,19 +37,26 @@ private val SelectedIdsSaver = listSaver<Set<String>, String>(
 internal fun FolderSettingsScreen(
     initial: LibraryFolder?,
     folders: List<LibraryFolder>,
-    playlists: List<Playlist>,
+    playlists: List<Playlist> = emptyList(),
+    tracks: List<TrackUiModel>? = null,
     onDismiss: () -> Unit,
     onCommit: suspend (LibraryFolder) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
     var selected by rememberSaveable(stateSaver = SelectedIdsSaver) {
-        mutableStateOf(initial?.playlistIds.orEmpty())
+        mutableStateOf(initial?.itemIds.orEmpty())
     }
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val title = name.trim()
-    val reserved = LibraryTab.entries.map { stringResource(it.label) }
+    val reserved = if (tracks == null) LibraryTab.entries.map { stringResource(it.label) }
+        else HomeTab.entries.map { stringResource(it.label) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val matches = remember(tracks, query) {
+        val term = query.trim()
+        tracks?.filter { it.track.title.contains(term, true) || it.artistName.contains(term, true) }.orEmpty()
+    }
     val duplicate = reserved.any { it.equals(title, true) } ||
         folders.any { it.id != initial?.id && it.name.equals(title, true) }
     BackHandler(enabled = saving) {}
@@ -101,12 +111,33 @@ internal fun FolderSettingsScreen(
             }
             item {
                 Text(
-                    stringResource(R.string.folder_count, selected.size),
+                    stringResource(if (tracks == null) R.string.folder_count else R.string.home_filter_count, selected.size),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            if (playlists.isEmpty()) item { Text(stringResource(R.string.library_empty)) }
+            if (tracks != null) {
+                item {
+                    OutlinedTextField(
+                        value = query, onValueChange = { query = it },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text(stringResource(R.string.search)) },
+                    )
+                }
+                if (matches.isEmpty()) item { Text(stringResource(R.string.no_results)) }
+                items(matches, key = { it.track.id }) { item ->
+                    val id = item.track.id
+                    val checked = id in selected
+                    TrackRow(
+                        title = item.track.title,
+                        subtitle = item.artistName,
+                        coverUrl = item.track.coverUrl,
+                        enabled = !saving,
+                        onClick = { selected = if (checked) selected - id else selected + id },
+                        trailing = { Checkbox(checked, onCheckedChange = null) },
+                    )
+                }
+            } else if (playlists.isEmpty()) item { Text(stringResource(R.string.library_empty)) }
             items(playlists, key = { it.id }) { item ->
                 val checked = item.id in selected
                 Row(

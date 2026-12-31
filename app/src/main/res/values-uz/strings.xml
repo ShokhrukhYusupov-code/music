@@ -111,6 +111,8 @@
     <string name="folder_edit">Varaqni sozlash</string>
     <string name="folder_name">Varaq nomi</string>
     <string name="folder_save">Saqlash</string>
+    <string name="home_filter_count">Tanlangan treklar: %1$d</string>
+    <string name="home_filter_confirm">«%1$s» filtri o‘chirilsinmi? Treklar qurilmada qoladi.</string>
     <string name="folder_count">Tanlangan pleylistlar: %1$d</string>
     <string name="folder_duplicate">Bu nom band</string>
     <string name="folder_delete">Varaqni o‘chirish</string>
@@ -124,13 +126,13 @@
     <string name="tab_drag">Varaqlarni suring</string>
     <string name="no_albums">Hali albomlar yo‘q</string>
     <string name="no_downloads">Hali hech narsa yuklanmagan</string>
-    <string name="show_playlists">Pleylistlarni ko‘rsatish</string>
     <string name="listen_guest">Kirmasdan tinglash</string>
-    <string name="device_tracks">Treklar</string>
     <string name="device_artists">Ijrochilar</string>
     <string name="device_folders">Jildlar</string>
     <string name="device_favorites">Sevimlilar</string>
     <string name="device_mixes">To‘plamlar</string>
+    <string name="local_files">Mahalliy fayllar</string>
+    <string name="clear_filter">Filtrni tozalash</string>
     <string name="device_music">Qurilmadagi musiqa</string>
     <string name="device_refresh">Qayta skanerlash</string>
     <string name="device_settings">Skanerlash, jildlar va varaqlar</string>
@@ -141,7 +143,6 @@
     <string name="no_device_music">Musiqa topilmadi. Jild va filtrlarni tekshiring.</string>
     <string name="device_unknown">Noma’lum</string>
     <string name="device_sort">Saralash</string>
-    <string name="no_favorites">Trek yonidagi yurakni bosing</string>
     <string name="no_results">Mos trek topilmadi</string>
     <string name="favorite">Sevimlilarga qo‘shish</string>
     <string name="unfavorite">Sevimlilardan olib tashlash</string>

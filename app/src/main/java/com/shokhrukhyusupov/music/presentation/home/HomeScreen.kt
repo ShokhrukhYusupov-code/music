@@ -1,7 +1,17 @@
 package com.shokhrukhyusupov.music.presentation.home
 
 import com.shokhrukhyusupov.music.presentation.track.rememberTrackMenu
+import com.shokhrukhyusupov.music.core.ui.component.rememberScrollingHeader
 import androidx.compose.foundation.background
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.shokhrukhyusupov.music.core.ui.component.orderedTabs
+import com.shokhrukhyusupov.music.domain.model.LibraryFolder
+import com.shokhrukhyusupov.music.presentation.library.FilterFolderActions
+import com.shokhrukhyusupov.music.presentation.library.DeleteFilterDialog
+import com.shokhrukhyusupov.music.core.ui.component.FilterRow
+import com.shokhrukhyusupov.music.core.ui.component.FilteredContent
+import com.shokhrukhyusupov.music.core.ui.component.FilterReorderBar
+import com.shokhrukhyusupov.music.core.ui.component.EmptyState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,65 +19,47 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.shokhrukhyusupov.music.R
 import com.shokhrukhyusupov.music.core.ui.component.AppScaffold
 import com.shokhrukhyusupov.music.core.ui.component.track.TrackRow
-import com.shokhrukhyusupov.music.domain.model.Track
 import com.shokhrukhyusupov.music.playback.PlaybackErrorBanner
 import com.shokhrukhyusupov.music.presentation.model.TrackUiModel
-import kotlin.math.roundToInt
 
 enum class HomeTab(@androidx.annotation.StringRes val label: Int) {
     ALL(R.string.tab_all),
@@ -79,7 +71,14 @@ enum class HomeTab(@androidx.annotation.StringRes val label: Int) {
 @Composable
 fun HomeScreen(
     tracks: List<TrackUiModel>,
-    onTrackClick: (Track) -> Unit,
+    filters: List<String>,
+    onFiltersChange: (List<String>) -> Unit,
+    folders: List<LibraryFolder>,
+    savedOrder: List<String>,
+    onReorder: (List<String>) -> Unit,
+    onEdit: (LibraryFolder?) -> Unit,
+    onDelete: suspend (LibraryFolder) -> Unit,
+    onTrackClick: (TrackUiModel, List<TrackUiModel>) -> Unit,
     modifier: Modifier = Modifier,
     onOpenDrawer: () -> Unit = {},
     onSearchClick: () -> Unit = {},
@@ -95,117 +94,78 @@ fun HomeScreen(
     val listState = rememberLazyListState()
     val density = LocalDensity.current
 
-    var selectedTab by remember {
-        mutableStateOf(HomeTab.ALL)
-    }
-
-    val filteredTracks = remember(tracks, selectedTab) {
-        when (selectedTab) {
-            HomeTab.ALL -> tracks
-            HomeTab.MUSIC -> tracks
-            HomeTab.PODCASTS -> tracks.filter {
-                it.artistName.contains("podcast", ignoreCase = true)
-            }
-
-            HomeTab.AUDIOBOOKS -> tracks.filter {
-                it.artistName.contains("audiobook", ignoreCase = true)
-            }
+    val byId = folders.associateBy { it.id }
+    val order = orderedTabs(byId.keys.toList() + HomeTab.entries.map { it.name }, savedOrder)
+    var reordering by remember { mutableStateOf(false) }
+    var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    byId[deleteId]?.let { folder ->
+        DeleteFilterDialog(stringResource(R.string.home_filter_confirm, folder.name), { deleteId = null }) {
+            onDelete(folder)
         }
     }
 
-    val statusBarTop = WindowInsets.statusBars
-        .asPaddingValues()
-        .calculateTopPadding()
-
-    var barHeightPx by remember {
-        mutableFloatStateOf(
-            with(density) {
-                (statusBarTop + 96.dp).toPx()
-            }
-        )
-    }
-
-    var barOffsetPx by remember {
-        mutableFloatStateOf(0f)
-    }
-
-    val nestedScrollConnection = remember {
-        object : NestedScrollConnection {
-
-            override fun onPreScroll(
-                available: Offset,
-                source: NestedScrollSource,
-            ): Offset {
-                barOffsetPx = (
-                        barOffsetPx + available.y
-                        ).coerceIn(-barHeightPx, 0f)
-
-                return Offset.Zero
-            }
-        }
-    }
-
-    val atTop by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex == 0 &&
-                    listState.firstVisibleItemScrollOffset == 0
-        }
-    }
-
-    LaunchedEffect(atTop) {
-        if (atTop) {
-            barOffsetPx = 0f
-        }
-    }
-
+    val header = rememberScrollingHeader(listState)
     val surface = MaterialTheme.colorScheme.background
 
     val barHeightDp = with(density) {
-        barHeightPx.toDp()
+        header.heightPx.toDp()
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .nestedScroll(nestedScrollConnection)
+            .nestedScroll(header)
     ) {
 
         AppScaffold { innerPadding ->
 
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    top = barHeightDp,
-                    bottom = innerPadding.calculateBottomPadding()
-                )
-            ) {
+            FilteredContent(filters, listState, header) { displayed ->
+                val filteredTracks = remember(tracks, displayed, folders) { tracks.filterHome(displayed, folders) }
+                if (filteredTracks.isEmpty() && displayed.isNotEmpty() && errorMessage == null) {
+                    val custom = byId[displayed.singleOrNull()]
+                    EmptyState(
+                        stringResource(R.string.no_results),
+                        stringResource(if (custom == null) R.string.clear_filter else R.string.folder_edit),
+                        { if (custom == null) onFiltersChange(emptyList()) else onEdit(custom) },
+                        Modifier.fillMaxSize().padding(top = barHeightDp),
+                    )
+                    return@FilteredContent
+                }
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        top = barHeightDp,
+                        bottom = innerPadding.calculateBottomPadding()
+                    )
+                ) {
 
-                if (errorMessage != null) {
-                    item(key = "playback_error") {
-                        PlaybackErrorBanner(
-                            message = errorMessage,
-                            onDismiss = onDismissError,
+                    if (errorMessage != null) {
+                        item(key = "playback_error") {
+                            PlaybackErrorBanner(
+                                message = errorMessage,
+                                onDismiss = onDismissError,
+                            )
+                        }
+                    }
+
+                    items(
+                        items = filteredTracks,
+                        key = { it.track.id },
+                    ) { item ->
+
+                        TrackRow(
+                            title = item.track.title,
+                            onMoreClick = { openMenu(item) },
+                            subtitle = item.artistName,
+                            coverUrl = item.track.coverUrl,
+                            onClick = {
+                                onTrackClick(item, filteredTracks)
+                            },
+                            isPlaying = isPlaying &&
+                                    item.track.id == currentTrackId,
                         )
                     }
-                }
-
-                items(
-                    items = filteredTracks,
-                    key = { it.track.id },
-                ) { item ->
-
-                    TrackRow(
-                        title = item.track.title,
-                        onMoreClick = { openMenu(item) },
-                        subtitle = item.artistName,
-                        coverUrl = item.track.coverUrl,
-                        onClick = {
-                            onTrackClick(item.track)
-                        },
-                        isPlaying = isPlaying &&
-                                item.track.id == currentTrackId,
-                    )
                 }
             }
         }
@@ -215,19 +175,12 @@ fun HomeScreen(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .onSizeChanged {
-                    barHeightPx = it.height.toFloat()
-                }
-                .offset {
-                    IntOffset(
-                        x = 0,
-                        y = barOffsetPx.roundToInt()
-                    )
-                }
+                .then(header.modifier)
                 .background(surface)
         ) {
 
-            HomeTopBar(
+            if (reordering) FilterReorderBar { reordering = false }
+            else HomeTopBar(
                 onOpenDrawer = onOpenDrawer,
                 onSearchClick = onSearchClick,
                 avatarUrl = avatarUrl,
@@ -235,69 +188,20 @@ fun HomeScreen(
                 avatarInitials = avatarInitials,
             )
 
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-
-                // Кнопка добавления
-                item(key = "add_button") {
-                    Surface(
-                        modifier = Modifier.size(32.dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    ) {
-                        IconButton(
-                            onClick = {
-                                // TODO: обработчик добавления
-                            },
-                            modifier = Modifier.size(32.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = "Add",
-                                tint = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                    }
-                }
-
-                // Фильтры
-                items(
-                    items = HomeTab.entries,
-                    key = { it.name },
-                ) { tab ->
-
-                    val selected = tab == selectedTab
-
-                    FilterChip(
-                        selected = selected,
-                        onClick = {
-                            selectedTab = tab
-                            barOffsetPx = 0f
-                        },
-                        modifier = Modifier.height(32.dp),
-                        label = {
-                            Text(
-                                text = stringResource(tab.label),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            )
-                        },
-                        shape = CircleShape,
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            labelColor = MaterialTheme.colorScheme.onSurface,
-                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        ),
-                        border = null,
-                    )
-                }
+            FilterRow(
+                ids = order,
+                filters = filters,
+                onFiltersChange = onFiltersChange,
+                label = { byId[it]?.name ?: stringResource(HomeTab.valueOf(it).label) },
+                resetId = HomeTab.ALL.name,
+                onAdd = { onEdit(null) },
+                addLabel = R.string.folder_new,
+                reordering = reordering,
+                startReorder = { reordering = true },
+                onReorder = onReorder,
+                modifier = Modifier.padding(bottom = 8.dp),
+            ) { id, dismiss ->
+                FilterFolderActions(byId[id], dismiss, onEdit) { deleteId = it.id }
             }
 
             Box(
@@ -405,5 +309,21 @@ private fun CircleAvatar(
                 )
             }
         }
+    }
+}
+
+internal fun List<TrackUiModel>.filterHome(
+    filters: List<String>,
+    folders: List<LibraryFolder> = emptyList(),
+): List<TrackUiModel> {
+    if (filters.isEmpty()) return this
+    val selected = folders.filter { it.id in filters }
+    return filter { item ->
+        val category = when {
+            item.artistName.contains("podcast", ignoreCase = true) -> HomeTab.PODCASTS
+            item.artistName.contains("audiobook", ignoreCase = true) -> HomeTab.AUDIOBOOKS
+            else -> HomeTab.MUSIC
+        }
+        category.name in filters || selected.any { item.track.id in it.itemIds }
     }
 }

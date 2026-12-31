@@ -11,14 +11,20 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
 
-class LibraryFolderStore @Inject constructor(
+class LibraryFolderStore private constructor(
+    private val scope: String,
     private val preferences: DataStore<Preferences>,
     private val session: SecureStorage,
 ) {
-    private suspend fun key() = stringPreferencesKey("library_tabs_${checkNotNull(session.getUserId())}")
+    @Inject constructor(preferences: DataStore<Preferences>, session: SecureStorage) :
+        this("library", preferences, session)
+
+    fun forHome() = LibraryFolderStore("home", preferences, session)
+
+    private suspend fun key() = stringPreferencesKey("${scope}_tabs_${checkNotNull(session.getUserId())}")
 
     private suspend fun orderKey() =
-        stringPreferencesKey("library_tab_order_${checkNotNull(session.getUserId())}")
+        stringPreferencesKey("${scope}_tab_order_${checkNotNull(session.getUserId())}")
 
     suspend fun readOrder(): List<String> =
         Json.decodeFromString(preferences.data.first()[orderKey()] ?: "[]")

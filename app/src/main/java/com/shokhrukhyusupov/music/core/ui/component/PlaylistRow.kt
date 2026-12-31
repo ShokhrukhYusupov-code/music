@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -48,8 +52,9 @@ fun PlaylistRow(
     description: String?,
     coverUri: String?,
     onClick: () -> Unit,
-    onMoreClick: () -> Unit,
+    onMoreClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    cover: (@Composable () -> Unit)? = null,
     subtitlePrefix: String = stringResource(R.string.playlist_label),
 ) {
     Row(
@@ -61,7 +66,7 @@ fun PlaylistRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        PlaylistCover(
+        if (cover != null) cover() else PlaylistCover(
             title = title,
             coverUri = coverUri,
         )
@@ -94,7 +99,7 @@ fun PlaylistRow(
             )
         }
 
-        IconButton(
+        if (onMoreClick != null) IconButton(
             onClick = onMoreClick,
             modifier = Modifier.size(40.dp),
         ) {
@@ -256,4 +261,47 @@ private fun SheetActionItem(
             )
         }
     }
+}
+
+
+@Composable
+internal fun FavoritesCover(modifier: Modifier) {
+    Box(
+        modifier.background(
+            Brush.linearGradient(listOf(Color(0xFF5932D5), Color(0xFF88C6B6))),
+            MaterialTheme.shapes.small,
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Rounded.Favorite, null, Modifier.fillMaxSize(.44f), tint = Color.White)
+    }
+}
+
+@Composable
+internal fun LocalFilesCover(modifier: Modifier) {
+    Surface(modifier, shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Folder, null, Modifier.fillMaxSize(.5f))
+        }
+    }
+}
+
+@Composable
+internal fun FolderCover(modifier: Modifier = Modifier) {
+    Icon(
+        imageVector = Icons.Outlined.Folder,
+        contentDescription = null,
+        modifier = modifier,
+        tint = MaterialTheme.colorScheme.primary,
+    )
+}
+
+@Composable
+internal fun DownloadsCover(modifier: Modifier = Modifier) {
+    Icon(
+        imageVector = Icons.Outlined.Download,
+        contentDescription = null,
+        modifier = modifier,
+        tint = MaterialTheme.colorScheme.primary,
+    )
 }

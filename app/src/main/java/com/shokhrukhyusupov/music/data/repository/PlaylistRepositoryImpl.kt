@@ -1,5 +1,8 @@
 package com.shokhrukhyusupov.music.data.repository
 
+import com.shokhrukhyusupov.music.domain.model.FAVORITES_ID
+import kotlinx.coroutines.flow.first
+import com.shokhrukhyusupov.music.data.datasource.local.DeviceMusic
 import androidx.core.net.toUri
 import com.shokhrukhyusupov.music.data.datasource.local.SqlitePlaylistDataSource
 import com.shokhrukhyusupov.music.data.datasource.remote.RemotePlaylistDataSource
@@ -20,13 +23,15 @@ class PlaylistRepositoryImpl @Inject constructor(
     private val remotePlaylistDataSource: RemotePlaylistDataSource,
     private val localPlaylistDataSource: SqlitePlaylistDataSource,
     private val coverStorageManager: CoverStorageManager,
+    private val device: DeviceMusic,
     private val secureStorage: SecureStorage
 ) : PlaylistRepository {
 
     private val trackChanges = MutableSharedFlow<String>()
 
     override fun observePlaylist(id: String): Flow<Result<Playlist>> =
-        trackChanges.onSubscription { emit(id) }
+        if (id == FAVORITES_ID) device.favorites.map { Result.success(it) }
+        else trackChanges.onSubscription { emit(id) }
             .filter { it == id }
             .conflate()
             .map { getPlaylistById(id) }
@@ -67,6 +72,7 @@ class PlaylistRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getPlaylistById(id: String): Result<Playlist> {
+        if (id == FAVORITES_ID) return Result.success(device.favorites.first())
         return localPlaylistDataSource.getPlaylistById(id)
             .recoverCatching {
                 remotePlaylistDataSource.getPlaylistById(id).getOrThrow()
@@ -108,6 +114,7 @@ class PlaylistRepositoryImpl @Inject constructor(
     }
 
     override suspend fun addTracksToPlaylist(playlistId: String, trackIds: Set<String>): Result<Unit> {
+        if (playlistId == FAVORITES_ID) return device.setFavorites(trackIds, true)
         return localPlaylistDataSource.addTracksToPlaylist(playlistId, trackIds)
             .onSuccess {
                 trackChanges.emit(playlistId)
@@ -121,6 +128,7 @@ class PlaylistRepositoryImpl @Inject constructor(
         playlistId: String,
         trackId: String
     ): Result<Unit> {
+        if (playlistId == FAVORITES_ID) return device.setFavorites(setOf(trackId), false)
         return localPlaylistDataSource.removeTrackFromPlaylist(playlistId, trackId)
             .onSuccess {
                 trackChanges.emit(playlistId)

@@ -111,6 +111,8 @@
     <string name="folder_edit">Edit tab</string>
     <string name="folder_name">Tab name</string>
     <string name="folder_save">Save</string>
+    <string name="home_filter_count">Selected tracks: %1$d</string>
+    <string name="home_filter_confirm">Delete “%1$s”? Your tracks will stay on the device.</string>
     <string name="folder_count">Selected playlists: %1$d</string>
     <string name="folder_duplicate">This name is already in use</string>
     <string name="folder_delete">Delete tab</string>
@@ -124,13 +126,13 @@
     <string name="tab_drag">Drag tabs to reorder</string>
     <string name="no_albums">No albums yet</string>
     <string name="no_downloads">No downloads yet</string>
-    <string name="show_playlists">Show playlists</string>
     <string name="listen_guest">Listen without signing in</string>
-    <string name="device_tracks">Tracks</string>
     <string name="device_artists">Artists</string>
     <string name="device_folders">Folders</string>
     <string name="device_favorites">Favorites</string>
     <string name="device_mixes">Smart playlists</string>
+    <string name="local_files">Local files</string>
+    <string name="clear_filter">Clear filter</string>
     <string name="device_music">Device music</string>
     <string name="device_refresh">Rescan</string>
     <string name="device_settings">Scanning, folders and tabs</string>
@@ -141,7 +143,6 @@
     <string name="no_device_music">No music found. Check folders and filters.</string>
     <string name="device_unknown">Unknown</string>
     <string name="device_sort">Sort</string>
-    <string name="no_favorites">Tap the heart next to a track</string>
     <string name="no_results">No matching tracks</string>
     <string name="favorite">Add to favorites</string>
     <string name="unfavorite">Remove from favorites</string>

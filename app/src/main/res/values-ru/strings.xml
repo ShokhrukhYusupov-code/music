@@ -113,6 +113,8 @@
     <string name="folder_edit">Настроить вкладку</string>
     <string name="folder_name">Название вкладки</string>
     <string name="folder_save">Сохранить</string>
+    <string name="home_filter_count">Выбрано треков: %1$d</string>
+    <string name="home_filter_confirm">Удалить фильтр «%1$s»? Треки останутся на устройстве.</string>
     <string name="folder_count">Выбрано плейлистов: %1$d</string>
     <string name="folder_duplicate">Такое название уже занято</string>
     <string name="folder_delete">Удалить вкладку</string>
@@ -126,13 +128,13 @@
     <string name="tab_drag">Перетащите вкладки</string>
     <string name="no_albums">Альбомов пока нет</string>
     <string name="no_downloads">Пока ничего не скачано</string>
-    <string name="show_playlists">Показать плейлисты</string>
     <string name="listen_guest">Слушать без входа</string>
-    <string name="device_tracks">Треки</string>
     <string name="device_artists">Исполнители</string>
     <string name="device_folders">Папки</string>
     <string name="device_favorites">Избранное</string>
     <string name="device_mixes">Подборки</string>
+    <string name="local_files">Локальные файлы</string>
+    <string name="clear_filter">Сбросить фильтр</string>
     <string name="device_music">Музыка устройства</string>
     <string name="device_refresh">Сканировать заново</string>
     <string name="device_settings">Сканирование, папки и вкладки</string>
@@ -143,7 +145,6 @@
     <string name="no_device_music">Музыка не найдена. Проверьте папки и фильтры.</string>
     <string name="device_unknown">Неизвестно</string>
     <string name="device_sort">Сортировка</string>
-    <string name="no_favorites">Нажмите на сердце рядом с треком</string>
     <string name="no_results">Нет подходящих треков</string>
     <string name="favorite">В избранное</string>
     <string name="unfavorite">Убрать из избранного</string>

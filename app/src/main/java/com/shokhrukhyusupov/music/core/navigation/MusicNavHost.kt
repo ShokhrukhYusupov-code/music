@@ -20,7 +20,13 @@ private val fadeEasing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 
 // The outgoing screen fully fades before the incoming one appears.
 private fun enter() = fadeIn(tween(FADE_IN_MS, delayMillis = FADE_OUT_MS, easing = fadeEasing))
-private fun exit() = fadeOut(tween(FADE_OUT_MS, easing = fadeEasing))
+internal val contentFadeOut = tween<Float>(FADE_OUT_MS, easing = fadeEasing)
+internal val contentFadeIn = tween<Float>(FADE_IN_MS, easing = fadeEasing)
+private fun exit() = fadeOut(contentFadeOut)
+
+@Composable
+internal fun transitionBackdrop() =
+    if (MaterialTheme.colorScheme.background.luminance() < .5f) Color.Black else Color.White
 
 @Composable
 fun MusicNavHost(
@@ -29,7 +35,7 @@ fun MusicNavHost(
     modifier: Modifier = Modifier,
     builder: NavGraphBuilder.() -> Unit,
 ) {
-    val backdrop = if (MaterialTheme.colorScheme.background.luminance() < .5f) Color.Black else Color.White
+    val backdrop = transitionBackdrop()
     NavHost(
         navController = navController,
         startDestination = startDestination,

@@ -1,5 +1,8 @@
 package com.shokhrukhyusupov.music.presentation.library
 
+import com.shokhrukhyusupov.music.core.ui.component.FilterRow
+import com.shokhrukhyusupov.music.core.ui.component.FilterReorderBar
+import com.shokhrukhyusupov.music.core.ui.component.orderedTabs
 import androidx.compose.material.icons.outlined.Edit
 import com.shokhrukhyusupov.music.domain.model.LibraryFolder
 import androidx.compose.foundation.background
@@ -20,20 +23,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.rounded.Add
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,12 +54,10 @@ internal fun LibraryHeader(
     onReorder: (List<String>) -> Unit,
     hiddenTabs: Set<String>,
     folders: List<LibraryFolder>,
-    activeFolder: LibraryFolder?,
-    onFolderClick: (LibraryFolder) -> Unit,
+    filters: List<String>,
+    onFiltersChange: (List<String>) -> Unit,
     onEditFolder: (LibraryFolder?) -> Unit,
     onDeleteFolder: (LibraryFolder) -> Unit,
-    selectedTab: LibraryTab,
-    onTabSelected: (LibraryTab) -> Unit,
     avatarUrl: String? = null,
     avatarInitials: String = "Ш",
     title: String = "Шохрух Юсупов",
@@ -72,17 +65,9 @@ internal fun LibraryHeader(
     onShowCreateDialog: () -> Unit,
 ) {
     var reordering by remember { mutableStateOf(false) }
-    BackHandler(enabled = reordering) { reordering = false }
     Column(modifier = modifier) {
-        if (reordering) {
-            Row(
-                Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.tab_drag), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                TextButton(onClick = { reordering = false }) { Text(stringResource(R.string.dialog_done)) }
-            }
-        } else LibraryTopBar(
+        if (reordering) FilterReorderBar { reordering = false }
+        else LibraryTopBar(
             onOpenDrawer = onOpenDrawer,
             onCreatePlaylist = onShowCreateDialog,
             avatarUrl = avatarUrl,
@@ -97,11 +82,9 @@ internal fun LibraryHeader(
             onReorder = onReorder,
             hiddenTabs = hiddenTabs,
             folders = folders,
-            activeFolder = activeFolder,
-            onFolderClick = onFolderClick,
+            filters = filters,
+            onFiltersChange = onFiltersChange,
             onEditFolder = onEditFolder,
-            selectedTab = selectedTab,
-            onTabSelected = onTabSelected,
             modifier = Modifier.padding(bottom = 8.dp),
         )
         Box(
@@ -179,94 +162,30 @@ private fun Tabs(
     onReorder: (List<String>) -> Unit,
     hiddenTabs: Set<String>,
     folders: List<LibraryFolder>,
-    activeFolder: LibraryFolder?,
-    onFolderClick: (LibraryFolder) -> Unit,
+    filters: List<String>,
+    onFiltersChange: (List<String>) -> Unit,
     onEditFolder: (LibraryFolder?) -> Unit,
     onDeleteFolder: (LibraryFolder) -> Unit,
-    selectedTab: LibraryTab,
-    onTabSelected: (LibraryTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val byId = folders.associateBy { it.id }
     val tabs = LibraryTab.entries.filterNot { it.name in hiddenTabs }.associateBy { it.name }
     val ids = orderedTabs(byId.keys.toList() + tabs.keys, order)
 
-    Row(
-        modifier = modifier.fillMaxWidth().padding(start = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Surface(
-            modifier = Modifier.size(32.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            IconButton(enabled = !reordering, onClick = { onEditFolder(null) }) {
-                Icon(Icons.Rounded.Add, stringResource(R.string.folder_new))
-            }
-        }
-        ReorderableTabs(ids, activeFolder?.id ?: selectedTab.name, reordering, onReorder) { id ->
-            val folder = byId[id]
-            val tab = tabs[id]
-            val selected = if (folder != null) folder == activeFolder
-                else activeFolder == null && tab == selectedTab
-            var menu by remember { mutableStateOf(false) }
-            val colors = MaterialTheme.colorScheme
-            Box(contentAlignment = Alignment.Center) {
-                Surface(
-                    shape = CircleShape,
-                    color = if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
-                    contentColor = if (selected) colors.onSecondaryContainer else colors.onSurface,
-                    modifier = Modifier.clip(CircleShape).semantics { this.selected = selected }
-                        .combinedClickable(
-                            enabled = !reordering,
-                            onLongClick = { menu = true },
-                            onClick = {
-                                if (tab != null) onTabSelected(tab)
-                                else if (folder != null) onFolderClick(folder)
-                            },
-                        ),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        if (reordering) Icon(Icons.Outlined.SwapHoriz, null, Modifier.size(16.dp))
-                        Text(
-                            text = folder?.name ?: stringResource(requireNotNull(tab).label),
-                            maxLines = 1,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        )
-                    }
-                }
-                DropdownMenu(
-                    expanded = menu,
-                    onDismissRequest = { menu = false },
-                    shape = RoundedCornerShape(18.dp),
-                    containerColor = colors.surfaceContainerHigh,
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.tab_reorder)) },
-                        leadingIcon = { Icon(Icons.Outlined.SwapHoriz, null) },
-                        onClick = { menu = false; startReorder() },
-                    )
-                    if (folder != null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.folder_edit)) },
-                            leadingIcon = { Icon(Icons.Outlined.Edit, null) },
-                            onClick = { menu = false; onEditFolder(folder) },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.folder_delete), color = colors.error) },
-                            leadingIcon = { Icon(Icons.Outlined.Delete, null, tint = colors.error) },
-                            onClick = { menu = false; onDeleteFolder(folder) },
-                        )
-                    }
-                }
-            }
-        }
+    FilterRow(
+        ids = ids,
+        filters = filters,
+        onFiltersChange = onFiltersChange,
+        label = { id -> byId[id]?.name ?: stringResource(tabs.getValue(id).label) },
+        onAdd = { onEditFolder(null) },
+        addLabel = R.string.folder_new,
+        modifier = modifier,
+        reordering = reordering,
+        startReorder = startReorder,
+        onReorder = onReorder,
+    ) { id, dismiss ->
+        val folder = byId[id]
+        FilterFolderActions(folder, dismiss, onEditFolder, onDeleteFolder)
     }
 }
 
@@ -305,5 +224,28 @@ private fun CircleAvatar(
                 )
             }
         }
+    }
+}
+
+
+@Composable
+internal fun FilterFolderActions(
+    folder: LibraryFolder?,
+    dismiss: () -> Unit,
+    onEditFolder: (LibraryFolder) -> Unit,
+    onDeleteFolder: (LibraryFolder) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    if (folder != null) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.folder_edit)) },
+            leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+            onClick = { dismiss(); onEditFolder(folder) },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.folder_delete), color = colors.error) },
+            leadingIcon = { Icon(Icons.Outlined.Delete, null, tint = colors.error) },
+            onClick = { dismiss(); onDeleteFolder(folder) },
+        )
     }
 }

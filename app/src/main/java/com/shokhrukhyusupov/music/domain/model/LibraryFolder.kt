@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 data class LibraryFolder(
     val id: String,
     val name: String,
-    val playlistIds: Set<String>,
+    @kotlinx.serialization.SerialName("playlistIds") val itemIds: Set<String>,
 )
 
 fun List<LibraryFolder>.withFolder(folder: LibraryFolder): List<LibraryFolder> {

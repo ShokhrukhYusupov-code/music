@@ -1,23 +1,22 @@
 package com.shokhrukhyusupov.music.presentation.device
 
 import android.content.Intent
+import com.shokhrukhyusupov.music.core.ui.component.ArtistAvatar
+import com.shokhrukhyusupov.music.core.ui.component.FolderCover
+import com.shokhrukhyusupov.music.core.ui.component.DownloadsCover
+import com.shokhrukhyusupov.music.core.ui.component.MixCover
+import com.shokhrukhyusupov.music.core.ui.component.LocalFilesCover
+import com.shokhrukhyusupov.music.presentation.playlist.PlaylistDetailScreen
 import android.provider.Settings
 import com.shokhrukhyusupov.music.presentation.track.rememberTrackMenu
 import com.shokhrukhyusupov.music.core.ui.component.track.TrackRow
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
-import com.shokhrukhyusupov.music.core.navigation.MusicNavHost
 import com.shokhrukhyusupov.music.presentation.model.TrackUiModel
-import kotlinx.serialization.Serializable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -25,17 +24,13 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
 import com.shokhrukhyusupov.music.R
 import com.shokhrukhyusupov.music.core.ui.component.EmptyState
 import com.shokhrukhyusupov.music.domain.model.*
@@ -43,7 +38,6 @@ import com.shokhrukhyusupov.music.presentation.library.LibraryTab
 
 @Composable
 fun DeviceBrowser(
-    tab: LibraryTab,
     modifier: Modifier = Modifier,
     model: DeviceMusicViewModel = hiltViewModel(),
 ) {
@@ -84,68 +78,107 @@ fun DeviceBrowser(
                 stringResource(R.string.no_device_music), stringResource(R.string.device_refresh),
                 { music.refresh() }, Modifier.fillMaxSize(),
             )
-            else -> key(tab) {
-                if (tab in groupTabs) {
-                    val nav = rememberNavController()
-                    MusicNavHost(nav, GroupList, Modifier.fillMaxSize()) {
-                        composable<GroupList> {
-                            Column {
-                                BrowserContent(tab, catalog.tracks, history, model,
-                                    openGroup = { nav.navigate(GroupTracks(it)) { launchSingleTop = true } })
-                            }
-                        }
-                        composable<GroupTracks> { entry ->
-                            Column {
-                                BrowserContent(tab, catalog.tracks, history, model,
-                                    group = entry.toRoute<GroupTracks>().id, back = { nav.popBackStack() })
-                            }
-                        }
-                    }
-                } else BrowserContent(tab, catalog.tracks, history, model)
-            }
+            else -> BrowserContent(catalog.tracks, history, model)
         }
     }
 }
 
-private val groupTabs = setOf(LibraryTab.ARTISTS, LibraryTab.ALBUMS, LibraryTab.FOLDERS, LibraryTab.MIXES)
-@Serializable private data object GroupList
-@Serializable private data class GroupTracks(val id: String)
+@Composable
+internal fun DeviceGroupDetail(
+    tab: LibraryTab,
+    id: String,
+    onBack: () -> Unit,
+    model: DeviceMusicViewModel = hiltViewModel(),
+) {
+    val catalog by model.music.catalog.collectAsStateWithLifecycle()
+    val history by model.history.collectAsStateWithLifecycle()
+    val unknown = stringResource(R.string.device_unknown)
+    val mixNames = androidx.compose.ui.res.stringArrayResource(R.array.device_mix_names)
+    LifecycleResumeEffect(model) {
+        model.music.refresh(false)
+        onPauseOrDispose { }
+    }
+    if (!catalog.allowed || catalog.failed) {
+        DeviceBrowser(Modifier.statusBarsPadding(), model)
+        return
+    }
+    val members = remember(tab, id, catalog.tracks, history, unknown) {
+        when (tab) {
+            LibraryTab.PLAYLISTS -> catalog.tracks
+            LibraryTab.DOWNLOADED -> catalog.tracks.filter { it.source == TrackSource.DOWNLOADED }
+            LibraryTab.MIXES -> catalog.tracks.mix(Mix.valueOf(id), history, System.currentTimeMillis())
+            else -> catalog.tracks.filter { it.groupId(tab, unknown) == id }
+        }
+    }
+    val title = when (tab) {
+        LibraryTab.PLAYLISTS -> stringResource(R.string.local_files)
+        LibraryTab.DOWNLOADED -> stringResource(R.string.tab_downloaded)
+        LibraryTab.MIXES -> mixNames[Mix.valueOf(id).ordinal - 1]
+        LibraryTab.ALBUMS -> members.firstOrNull()?.albumName ?: unknown
+        else -> id
+    }
+    val tracks = remember(members, unknown) {
+        members.map { TrackUiModel(it, it.artistName ?: unknown) }
+    }
+    val state = model.player.state.collectAsStateWithLifecycle()
+    val currentId by remember(state) { derivedStateOf { state.value.currentTrackId } }
+    val playing by remember(state) { derivedStateOf { state.value.isPlaying } }
+    val error by remember(state) { derivedStateOf { state.value.errorMessage } }
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(error) {
+        error?.let {
+            snackbar.showSnackbar(it)
+            model.player.clearError()
+        }
+    }
+    PlaylistDetailScreen(
+        title = title,
+        coverUri = members.firstOrNull()?.coverUrl,
+        customCover = when (tab) {
+            LibraryTab.PLAYLISTS -> ({ LocalFilesCover(it) })
+            LibraryTab.MIXES -> ({ MixCover(Mix.valueOf(id), it) })
+            LibraryTab.DOWNLOADED -> ({ DownloadsCover(it) })
+            LibraryTab.FOLDERS -> ({ FolderCover(it) })
+            LibraryTab.ARTISTS -> ({ modifier ->
+                val avatars by model.artistAvatars.collectAsStateWithLifecycle()
+                ArtistAvatar(avatars[id.trim().lowercase()], modifier)
+            })
+            else -> null
+        },
+        tracks = tracks,
+        currentTrackId = currentId,
+        isPlaying = playing,
+        snackbarHostState = snackbar,
+        onBackClick = onBack,
+        onPlayAll = { model.player.playPlaylist(tracks) },
+        onTrackClick = { model.player.onTrackUiClicked(it, tracks) },
+        emptyMessage = stringResource(when (tab) {
+            LibraryTab.DOWNLOADED -> R.string.no_downloads
+            LibraryTab.PLAYLISTS -> R.string.no_device_music
+            else -> R.string.no_results
+        }),
+        onAddTracksClick = null,
+        onRemoveTrack = null,
+    )
+}
+
+internal fun Track.groupId(tab: LibraryTab, unknown: String): String = when (tab) {
+    LibraryTab.ARTISTS -> artistName ?: unknown
+    LibraryTab.ALBUMS -> albumId
+    LibraryTab.FOLDERS -> folder
+    else -> error("Unsupported grouping: $tab")
+}
 
 @Composable
 private fun BrowserContent(
-    tab: LibraryTab,
     tracks: List<Track>,
     history: Map<String, Listening>,
     model: DeviceMusicViewModel,
-    group: String? = null,
-    openGroup: (String) -> Unit = {},
-    back: () -> Unit = {},
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableIntStateOf(0) }
     var showSort by remember { mutableStateOf(false) }
     val unknown = stringResource(R.string.device_unknown)
-    val mixNames = androidx.compose.ui.res.stringArrayResource(R.array.device_mix_names).toList()
-    val grouped = tab in groupTabs
-    val groups = remember(tab, tracks, unknown, mixNames) {
-        when (tab) {
-            LibraryTab.ARTISTS -> tracks.groupBy { it.artistName ?: unknown }
-            LibraryTab.ALBUMS -> tracks.groupBy { it.albumId }
-            LibraryTab.FOLDERS -> tracks.groupBy { it.folder }
-            LibraryTab.MIXES -> mixNames.associateWith { emptyList<Track>() }
-            else -> emptyMap()
-        }
-    }
-    val selected = group
-    fun labelFor(id: String) = if (tab == LibraryTab.ALBUMS) groups[id]?.firstOrNull()?.albumName ?: unknown else id
-    if (selected != null) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = back) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.cd_navigate_back))
-            }
-            Text(labelFor(selected), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
     val sortLabels = androidx.compose.ui.res.stringArrayResource(R.array.device_sort)
     Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
@@ -154,7 +187,7 @@ private fun BrowserContent(
             leadingIcon = { Icon(Icons.Default.Search, null) },
             modifier = Modifier.weight(1f),
         )
-        if (!grouped || selected != null) Box {
+        Box {
             IconButton(onClick = { showSort = true }) {
                 Icon(Icons.AutoMirrored.Filled.Sort, stringResource(R.string.device_sort))
             }
@@ -165,35 +198,9 @@ private fun BrowserContent(
             }
         }
     }
-    if (grouped && selected == null) {
-        val keys = groups.keys.filter { labelFor(it).contains(query.trim(), true) }
-        if (keys.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(stringResource(if (tab == LibraryTab.ALBUMS && query.isBlank()) R.string.no_albums else R.string.no_results))
-            }
-        }
-        LazyColumn {
-            items(if (tab == LibraryTab.MIXES) keys else keys.sortedBy { labelFor(it).lowercase() }, key = { it }) { label ->
-                val members = groups.getValue(label)
-                ListItem(
-                    headlineContent = { Text(labelFor(label), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                    leadingContent = { Artwork(members.firstOrNull()) },
-                    trailingContent = { if (members.isNotEmpty()) Text(members.size.toString()) },
-                    modifier = Modifier.clickable { openGroup(label) },
-                )
-            }
-        }
-        return
-    }
-    val rows = remember(tracks, tab, history, selected, query, sort, mixNames) {
-        val list = when (tab) {
-            LibraryTab.MIXES -> tracks.mix(Mix.entries[mixNames.indexOf(selected) + 1], history, System.currentTimeMillis())
-            LibraryTab.DOWNLOADED -> tracks.filter { it.source == TrackSource.DOWNLOADED }
-            LibraryTab.FAVORITES -> tracks.filter { history[it.id]?.favorite == true }
-            else -> if (selected == null) tracks else groups[selected].orEmpty()
-        }
+    val rows = remember(tracks, query, sort) {
         val term = query.trim()
-        val matches = if (term.isEmpty()) list else list.filter {
+        val matches = if (term.isEmpty()) tracks else tracks.filter {
             it.title.contains(term, true) || it.artistName.orEmpty().contains(term, true) ||
                 it.albumName.orEmpty().contains(term, true) || it.folder.contains(term, true)
         }
@@ -213,11 +220,7 @@ private fun BrowserContent(
     }
     if (rows.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(stringResource(when {
-                tab == LibraryTab.DOWNLOADED && query.isBlank() -> R.string.no_downloads
-                tab == LibraryTab.FAVORITES && query.isBlank() -> R.string.no_favorites
-                else -> R.string.no_results
-            }))
+            Text(stringResource(R.string.no_results))
         }
     }
     LazyColumn {
@@ -246,13 +249,5 @@ private fun BrowserContent(
                 },
             )
         }
-    }
-}
-
-@Composable
-private fun Artwork(track: Track?) {
-    Box(Modifier.size(48.dp).clip(MaterialTheme.shapes.small), contentAlignment = Alignment.Center) {
-        Icon(Icons.Default.MusicNote, null, tint = MaterialTheme.colorScheme.primary)
-        if (track?.coverUrl != null) AsyncImage(track.coverUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
 }

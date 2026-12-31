@@ -11,9 +11,15 @@ class LibraryFolderTest {
     private val original = LibraryFolder("a", "В дороге", setOf("1", "2"))
 
     @Test
+    fun opensPreviouslySavedLibraryFolders() {
+        val old = """{"id":"a","name":"В дороге","playlistIds":["1","2"]}"""
+        assertEquals(original, Json.decodeFromString<LibraryFolder>(old))
+    }
+
+    @Test
     fun editKeepsPositionAndOtherTabsWithSharedPlaylists() {
         val other = LibraryFolder("b", "Утро", setOf("1"))
-        val edited = original.copy(name = " Поездки ", playlistIds = setOf("2"))
+        val edited = original.copy(name = " Поездки ", itemIds = setOf("2"))
         val tabs = listOf(original).withFolder(other).withFolder(edited)
         assertEquals(listOf(other, edited.copy(name = "Поездки")), tabs)
         assertEquals(tabs, Json.decodeFromString<List<LibraryFolder>>(Json.encodeToString(tabs)))
