@@ -12,6 +12,8 @@ sealed interface PlaylistDetailUiState {
 
     data class Success(
         val playlist: Playlist,
+        val unavailable: Int = 0,
+        val excluded: Int = 0,
         val tracks: List<TrackUiModel> = emptyList(),
         val currentTrackId: String? = null,
         val isPlaying: Boolean = false,

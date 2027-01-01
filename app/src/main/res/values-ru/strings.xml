@@ -10,11 +10,9 @@
     <string name="error_phone_required">Введите номер телефона</string>
     <string name="error_password_required">Введите пароль</string>
     <string name="error_password_short">Пароль должен содержать не менее 6 символов.</string>
-    <string name="auth_error">Ошибка авторизации</string>
     <string name="home">Главная</string>
     <string name="search">Поиск</string>
     <string name="library">Медиатека</string>
-    <string name="premium">Премиум</string>
     <string name="settings">Настройки</string>
     <string name="main_screen_title">Главная</string>
     <string name="app_drawer_content_description">Открыть меню</string>
@@ -56,10 +54,6 @@
     <!-- Settings Screen -->
     <string name="settings_screen_title">Настройки</string>
 
-    <string name="account">Аккаунт</string>
-    <string name="settings_premium_title">Премиум подписка</string>
-    <string name="settings_premium_subtitle">Активна до %1$s</string>
-
     <string name="settings_theme_title">Тема оформления</string>
     <string name="settings_theme_system">Системная</string>
     <string name="settings_theme_light">Светлая</string>
@@ -71,34 +65,6 @@
     <string name="settings_language_english">English</string>
     <string name="settings_language_uzbek">O‘zbekcha</string>
 
-    <string name="settings_audio_quality_title">Качество аудио</string>
-    <string name="settings_audio_quality_subtitle">Высокое (Hi-Fi) • Wi-Fi и сотовая связь</string>
-    <string name="settings_equalizer_title">Эквалайзер и эффекты</string>
-    <string name="settings_equalizer_subtitle">Превью • Настройка частот</string>
-    <string name="settings_playback_title">Параметры треков</string>
-    <string name="settings_playback_subtitle">Плавный переход (Crossfade) • Автозапуск</string>
-
-    <string name="settings_downloads_title">Загрузки и офлайн</string>
-    <string name="settings_downloads_subtitle">Качество скачивания • Папка загрузки</string>
-    <string name="settings_storage_title">Использование памяти</string>
-    <string name="settings_storage_subtitle">Занято %1$s из %2$s</string>
-    <string name="settings_clear_cache_title">Очистить кэш</string>
-    <string name="settings_clear_cache_subtitle">Освободить %1$s временных файлов</string>
-
-    <string name="settings_privacy_title">Конфиденциальность</string>
-    <string name="settings_privacy_subtitle">Публичные плейлисты • История прослушивания</string>
-    <string name="settings_sessions_title">Устройства и сессии</string>
-    <string name="settings_sessions_subtitle">Активных сеансов: %1$d</string>
-    <string name="settings_notifications_title">Уведомления</string>
-    <string name="settings_notifications_subtitle">Push-уведомления • Рассылки</string>
-
-    <string name="settings_connected_devices_title">Подключенные устройства</string>
-    <string name="settings_connected_devices_subtitle">Google Maps • Автомагнитола • Колонки</string>
-
-    <string name="settings_version_support_title">О приложении и поддержка</string>
-    <string name="settings_version_privacy_subtitle">%1$s • Политика конфиденциальности</string>
-    <string name="settings_logout_title">Выйти</string>
-    <string name="settings_logout_subtitle">Завершить сеанс на этом устройстве</string>
     <string name="tab_playlists">Плейлисты</string>
     <string name="tab_downloaded">Скачанные</string>
     <string name="tab_all">Все</string>
@@ -162,8 +128,7 @@
         <item>Сначала новые</item>
         <item>Длительность</item>
     </string-array>
-    <string name="device_guest">Гость</string>
-    <string name="guest_login">Войти в аккаунт</string>
+    <string name="device_guest">Локальный профиль</string>
     <string name="queue_added">Добавлено в очередь</string>
     <string name="playlist_add_error">Не удалось добавить трек</string>
     <string name="create_playlist_first">Сначала создайте плейлист в медиатеке.</string>
@@ -196,4 +161,34 @@
     <string name="scan_auto_note">При добавлении и удалении файлов</string>
     <string name="scan_now">Обновить</string>
     <string name="scan_running">Поиск музыки…</string>
+    <string name="playlist_missing">Скрыто фильтрами: %1$d. Недоступно: %2$d. Записи сохранены.</string>
+    <string name="local_start_failed">Не удалось открыть локальные данные.</string>
+    <string name="cleanup_title">Проверить недоступные треки</string>
+    <string name="cleanup_confirm">Удалить недоступные записи (%1$d) из кеша, локальных плейлистов и истории? Проверяется только внутренняя память. Отменить действие нельзя. Аудиофайлы останутся на устройстве.</string>
+    <string name="cleanup_none">Недоступных записей нет</string>
+    <string name="cleanup_done">Удалено записей: %1$d</string>
+    <string name="playlist_name">Название</string>
+    <string name="playlist_description">Описание (необязательно)</string>
+    <string name="playlist_cover">Обложка плейлиста</string>
+    <string name="playlist_unavailable">Трек недоступен</string>
+    <string name="history_error">История прослушиваний недоступна. Музыку можно слушать.</string>
+    <string name="move_earlier">Переместить раньше</string>
+    <string name="move_later">Переместить позже</string>
+    <string name="shuffle_on">Включено</string>
+    <string name="mode_off">Выключено</string>
+    <string name="repeat_one">Повторять трек</string>
+    <string name="repeat_all">Повторять все</string>
+    <string name="playlist_actions">Действия с плейлистом</string>
+    <string name="playlist_delete">Удалить плейлист</string>
+    <string name="playlist_load_failed">Не удалось загрузить плейлист</string>
+    <string name="playlist_create_failed">Ошибка создания плейлиста</string>
+    <string name="playlist_delete_failed">Ошибка удаления плейлиста</string>
+    <string name="playlist_remove_failed">Не удалось удалить трек</string>
+    <string name="library_load_failed">Не удалось загрузить медиатеку</string>
+    <string name="settings_load_failed">Не удалось загрузить настройки</string>
+    <string name="track_search">Поиск по треку или артисту</string>
+    <string name="add_selected">Добавить выбранные (%1$d)</string>
+    <string name="playback_failed">Ошибка воспроизведения (код %1$d)</string>
+    <string name="connection_failed">Не удалось подключиться к плееру</string>
+    <string name="format_failed">Не удалось декодировать аудиоформат</string>
 </resources>

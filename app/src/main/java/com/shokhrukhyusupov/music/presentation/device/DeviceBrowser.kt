@@ -1,5 +1,8 @@
 package com.shokhrukhyusupov.music.presentation.device
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.shokhrukhyusupov.music.presentation.library.groupTracks
 import android.content.Intent
 import com.shokhrukhyusupov.music.core.ui.component.ArtistAvatar
 import com.shokhrukhyusupov.music.core.ui.component.FolderCover
@@ -41,42 +44,41 @@ fun DeviceBrowser(
     modifier: Modifier = Modifier,
     model: DeviceMusicViewModel = hiltViewModel(),
 ) {
-    val music = model.music
-    val catalog by music.catalog.collectAsStateWithLifecycle()
+    val catalog by model.catalog.collectAsStateWithLifecycle()
     val history by model.history.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var denied by rememberSaveable { mutableStateOf(false) }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         denied = !it
-        music.refresh()
+        model.refresh()
     }
-    LifecycleResumeEffect(music) {
-        music.refresh(false)
+    LifecycleResumeEffect(model) {
+        model.refresh(false)
         onPauseOrDispose { }
     }
     Column(modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.device_music), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            if (catalog.allowed) IconButton(onClick = { music.refresh() }) {
+            if (catalog.allowed) IconButton(onClick = { model.refresh() }) {
                 Icon(Icons.Default.Refresh, stringResource(R.string.device_refresh))
             }
         }
         if (catalog.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         when {
             catalog.failed -> EmptyState(stringResource(R.string.scan_failed), stringResource(R.string.library_retry),
-                { music.refresh() }, Modifier.fillMaxSize())
+                { model.refresh() }, Modifier.fillMaxSize())
             !catalog.allowed -> EmptyState(
                 stringResource(R.string.audio_description),
                 stringResource(if (denied) R.string.audio_app_settings else R.string.audio_allow),
                 {
                     if (denied) context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         "package:${context.packageName}".toUri()))
-                    else request.launch(music.permission)
+                    else request.launch(model.permission)
                 }, Modifier.fillMaxSize(),
             )
             catalog.tracks.isEmpty() && !catalog.loading -> EmptyState(
                 stringResource(R.string.no_device_music), stringResource(R.string.device_refresh),
-                { music.refresh() }, Modifier.fillMaxSize(),
+                { model.refresh() }, Modifier.fillMaxSize(),
             )
             else -> BrowserContent(catalog.tracks, history, model)
         }
@@ -90,24 +92,21 @@ internal fun DeviceGroupDetail(
     onBack: () -> Unit,
     model: DeviceMusicViewModel = hiltViewModel(),
 ) {
-    val catalog by model.music.catalog.collectAsStateWithLifecycle()
+    val catalog by model.catalog.collectAsStateWithLifecycle()
     val history by model.history.collectAsStateWithLifecycle()
     val unknown = stringResource(R.string.device_unknown)
     val mixNames = androidx.compose.ui.res.stringArrayResource(R.array.device_mix_names)
     LifecycleResumeEffect(model) {
-        model.music.refresh(false)
+        model.refresh(false)
         onPauseOrDispose { }
     }
     if (!catalog.allowed || catalog.failed) {
         DeviceBrowser(Modifier.statusBarsPadding(), model)
         return
     }
-    val members = remember(tab, id, catalog.tracks, history, unknown) {
-        when (tab) {
-            LibraryTab.PLAYLISTS -> catalog.tracks
-            LibraryTab.DOWNLOADED -> catalog.tracks.filter { it.source == TrackSource.DOWNLOADED }
-            LibraryTab.MIXES -> catalog.tracks.mix(Mix.valueOf(id), history, System.currentTimeMillis())
-            else -> catalog.tracks.filter { it.groupId(tab, unknown) == id }
+    val members by produceState<List<Track>>(emptyList(), tab, id, catalog.tracks, history, unknown) {
+        value = withContext(Dispatchers.Default) {
+            groupTracks(tab, catalog.tracks, history, unknown, System.currentTimeMillis(), id)[id].orEmpty()
         }
     }
     val title = when (tab) {
@@ -142,7 +141,6 @@ internal fun DeviceGroupDetail(
                 val avatars by model.artistAvatars.collectAsStateWithLifecycle()
                 ArtistAvatar(avatars[id.trim().lowercase()], modifier)
             })
-            else -> null
         },
         tracks = tracks,
         currentTrackId = currentId,
@@ -196,18 +194,11 @@ private fun BrowserContent(
             }
         }
     }
-    val rows = remember(tracks, query, sort) {
+    val rows by produceState<List<Track>>(emptyList(), tracks, query, sort) {
         val term = query.trim()
-        val matches = if (term.isEmpty()) tracks else tracks.filter {
-            it.title.contains(term, true) || it.artistName.orEmpty().contains(term, true) ||
-                it.albumName.orEmpty().contains(term, true) || it.folder.contains(term, true)
-        }
-        when (sort) {
-            1 -> matches.sortedBy { it.title.lowercase() }
-            2 -> matches.sortedBy { it.artistName?.lowercase() }
-            3 -> matches.sortedByDescending { it.added }
-            4 -> matches.sortedByDescending { it.duration }
-            else -> matches
+        val order = sort
+        value = withContext(Dispatchers.Default) {
+            searchDeviceTracks(tracks, term, order)
         }
     }
     val openMenu = rememberTrackMenu()
@@ -238,7 +229,7 @@ private fun BrowserContent(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("%d:%02d".format(song.duration / 60000, song.duration / 1000 % 60),
                             style = MaterialTheme.typography.labelMedium)
-                        IconButton(onClick = { model.music.updateListening(song.id, favorite = true) }) {
+                        IconButton(onClick = { model.toggleFavorite(song.id) }) {
                             Icon(if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 stringResource(if (favorite) R.string.unfavorite else R.string.favorite),
                                 tint = if (favorite) MaterialTheme.colorScheme.primary else LocalContentColor.current)
@@ -247,5 +238,20 @@ private fun BrowserContent(
                 },
             )
         }
+    }
+}
+
+
+internal fun searchDeviceTracks(tracks: List<Track>, term: String, order: Int): List<Track> {
+    val matches = if (term.isEmpty()) tracks else tracks.filter {
+        it.title.contains(term, true) || it.artistName.orEmpty().contains(term, true) ||
+            it.albumName.orEmpty().contains(term, true) || it.folder.contains(term, true)
+    }
+    return when (order) {
+        1 -> matches.sortedBy { it.title.lowercase() }
+        2 -> matches.sortedBy { it.artistName?.lowercase() }
+        3 -> matches.sortedByDescending { it.added }
+        4 -> matches.sortedByDescending { it.duration }
+        else -> matches
     }
 }

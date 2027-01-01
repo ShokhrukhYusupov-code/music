@@ -1,5 +1,7 @@
 package com.shokhrukhyusupov.music.presentation.playlist
 
+import com.shokhrukhyusupov.music.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -43,7 +45,7 @@ fun PlaylistDetailErrorScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Назад",
+                            contentDescription = stringResource(R.string.cd_navigate_back),
                         )
                     }
                 },
@@ -71,7 +73,7 @@ fun PlaylistDetailErrorScreen(
             Spacer(modifier = Modifier.height(MaterialTheme.dimensions.paddingMedium))
 
             Text(
-                text = "Не удалось загрузить плейлист",
+                text = stringResource(R.string.playlist_load_failed),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
@@ -89,7 +91,7 @@ fun PlaylistDetailErrorScreen(
             Spacer(modifier = Modifier.height(MaterialTheme.dimensions.spacingLarge))
 
             Button(onClick = onRetry) {
-                Text("Повторить")
+                Text(stringResource(R.string.library_retry))
             }
         }
     }

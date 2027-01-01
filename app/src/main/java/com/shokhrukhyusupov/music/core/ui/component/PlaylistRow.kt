@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -105,7 +104,7 @@ fun PlaylistRow(
         ) {
             Icon(
                 imageVector = Icons.Rounded.MoreVert,
-                contentDescription = "Действия с плейлистом",
+                contentDescription = stringResource(R.string.playlist_actions),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -159,7 +158,6 @@ fun PlaylistActionsBottomSheet(
     coverUri: String?,
     onDismiss: () -> Unit,
     onPlayClick: () -> Unit,
-    onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -199,26 +197,17 @@ fun PlaylistActionsBottomSheet(
 
             SheetActionItem(
                 icon = Icons.Rounded.PlayArrow,
-                label = "Воспроизвести",
+                label = stringResource(R.string.playlist_play_all),
                 onClick = {
                     onDismiss()
                     onPlayClick()
                 },
             )
-            SheetActionItem(
-                icon = Icons.Rounded.Edit,
-                label = "Редактировать",
-                onClick = {
-                    onDismiss()
-                    onEditClick()
-                },
-            )
-
             Spacer(modifier = Modifier.height(4.dp))
 
             SheetActionItem(
                 icon = Icons.Rounded.DeleteOutline,
-                label = "Удалить плейлист",
+                label = stringResource(R.string.playlist_delete),
                 contentColor = MaterialTheme.colorScheme.error,
                 onClick = {
                     onDismiss()

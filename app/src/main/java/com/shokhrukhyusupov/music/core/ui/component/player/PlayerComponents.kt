@@ -35,6 +35,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -174,7 +176,8 @@ fun PlayerControls(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onToggleShuffle) {
+        val shuffleState = stringResource(if (shuffleEnabled) R.string.shuffle_on else R.string.mode_off)
+        IconButton(onClick = onToggleShuffle, modifier = Modifier.semantics { stateDescription = shuffleState }) {
             Icon(
                 imageVector = Icons.Rounded.Shuffle,
                 contentDescription = stringResource(R.string.player_shuffle),
@@ -220,7 +223,12 @@ fun PlayerControls(
             )
         }
 
-        IconButton(onClick = onCycleRepeat) {
+        val repeatState = stringResource(when (repeatMode) {
+            RepeatModeUi.ONE -> R.string.repeat_one
+            RepeatModeUi.ALL -> R.string.repeat_all
+            RepeatModeUi.OFF -> R.string.mode_off
+        })
+        IconButton(onClick = onCycleRepeat, modifier = Modifier.semantics { stateDescription = repeatState }) {
             val icon = when (repeatMode) {
                 RepeatModeUi.ONE -> Icons.Rounded.RepeatOne
                 RepeatModeUi.OFF, RepeatModeUi.ALL -> Icons.Rounded.Repeat

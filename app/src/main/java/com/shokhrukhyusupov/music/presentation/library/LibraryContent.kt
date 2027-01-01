@@ -2,6 +2,10 @@ package com.shokhrukhyusupov.music.presentation.library
 
 import com.shokhrukhyusupov.music.core.ui.component.LocalFilesCover
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.getValue
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.StateFlow
 import com.shokhrukhyusupov.music.core.ui.component.ArtistAvatar
@@ -94,8 +98,23 @@ internal fun LibraryPlaylists(
     val mixes = stringArrayResource(R.array.device_mix_names).toList()
     val downloads = stringResource(R.string.tab_downloaded)
     val hidden = catalog.options.hiddenTabs
-    val groups = remember(catalog.tracks, history, hidden, filters, unknown, mixes, downloads) {
-        devicePlaylists(catalog.tracks, history, filters, hidden, unknown, mixes, downloads)
+    val tracks = catalog.tracks
+    val index by androidx.compose.runtime.key(tracks, unknown, downloads) {
+        produceState<DevicePlaylistIndex?>(null) {
+            value = withContext(Dispatchers.Default) { DevicePlaylistIndex(tracks, unknown, downloads) }
+        }
+    }
+    val ready = index ?: return
+    val includeMixes = LibraryTab.MIXES.name !in hidden &&
+        (filters.isEmpty() || LibraryTab.MIXES.name in filters)
+    val projection by androidx.compose.runtime.key(ready) {
+        produceState<Pair<List<DevicePlaylist>, Int>?>(null, history, mixes, includeMixes) {
+            value = withContext(Dispatchers.Default) { ready.project(history, mixes, includeMixes) }
+        }
+    }
+    val (allGroups, favoriteCount) = projection ?: return
+    val groups = androidx.compose.runtime.remember(allGroups, filters, hidden) {
+        allGroups.visibleGroups(filters, hidden)
     }
     if (!showBuiltIns && visible.isEmpty() && groups.isEmpty()) {
         EmptyState(
@@ -122,9 +141,6 @@ internal fun LibraryPlaylists(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (showBuiltIns) item(key = FAVORITES_ID) {
-            val favoriteCount = remember(catalog.tracks, history) {
-                catalog.tracks.count { history[it.id]?.favorite == true }
-            }
             PlaylistRow(
                 title = stringResource(R.string.device_favorites),
                 description = pluralStringResource(R.plurals.playlist_tracks_count, favoriteCount, favoriteCount),

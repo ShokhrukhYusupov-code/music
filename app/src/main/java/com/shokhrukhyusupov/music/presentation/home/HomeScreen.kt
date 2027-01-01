@@ -83,8 +83,8 @@ fun HomeScreen(
     onOpenDrawer: () -> Unit = {},
     onSearchClick: () -> Unit = {},
     avatarUrl: String? = null,
-    avatarInitials: String = "Ш",
-    title: String = "Шохрух Юсупов",
+    avatarInitials: String = stringResource(R.string.device_guest).take(1),
+    title: String = stringResource(R.string.device_guest),
     currentTrackId: String? = null,
     isPlaying: Boolean = false,
     errorMessage: String? = null,
@@ -319,10 +319,10 @@ internal fun List<TrackUiModel>.filterHome(
     if (filters.isEmpty()) return this
     val selected = folders.filter { it.id in filters }
     return filter { item ->
-        val category = when {
-            item.artistName.contains("podcast", ignoreCase = true) -> HomeTab.PODCASTS
-            item.artistName.contains("audiobook", ignoreCase = true) -> HomeTab.AUDIOBOOKS
-            else -> HomeTab.MUSIC
+        val category = when (item.track.kind) {
+            com.shokhrukhyusupov.music.domain.model.AudioKind.PODCAST -> HomeTab.PODCASTS
+            com.shokhrukhyusupov.music.domain.model.AudioKind.AUDIOBOOK -> HomeTab.AUDIOBOOKS
+            com.shokhrukhyusupov.music.domain.model.AudioKind.MUSIC -> HomeTab.MUSIC
         }
         category.name in filters || selected.any { item.track.id in it.itemIds }
     }

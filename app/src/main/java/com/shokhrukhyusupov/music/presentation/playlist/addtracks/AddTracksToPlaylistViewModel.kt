@@ -1,5 +1,6 @@
 package com.shokhrukhyusupov.music.presentation.playlist.addtracks
 
+import com.shokhrukhyusupov.music.R
 import com.shokhrukhyusupov.music.domain.model.FAVORITES_ID
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -20,6 +21,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AddTracksToPlaylistViewModel @Inject constructor(
+    private val strings: com.shokhrukhyusupov.music.core.locale.LocalStrings,
     savedStateHandle: SavedStateHandle,
     private val device: com.shokhrukhyusupov.music.data.datasource.local.DeviceMusic,
     private val playlistRepository: PlaylistRepository,
@@ -69,7 +71,7 @@ class AddTracksToPlaylistViewModel @Inject constructor(
                             playlistTrackIds = playlist.trackIds.toSet(),
                             selectedTrackIds = emptySet(),
                             isLoading = false,
-                            errorMessage = tracksResult.exceptionOrNull()?.message,
+                            errorMessage = if (tracksResult.isFailure) strings[R.string.scan_failed] else null,
                         )
                     }
                 },
@@ -77,7 +79,7 @@ class AddTracksToPlaylistViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = error.message ?: "Не удалось загрузить треки",
+                            errorMessage = strings[R.string.scan_failed],
                         )
                     }
                 },
@@ -113,7 +115,7 @@ class AddTracksToPlaylistViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isAdding = false,
-                            errorMessage = error.message ?: "Не удалось добавить треки",
+                            errorMessage = strings[R.string.playlist_add_error],
                         )
                     }
                     return@launch

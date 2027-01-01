@@ -9,7 +9,6 @@ plugins {
 android {
     namespace = "com.shokhrukhyusupov.music"
 
-    // Корректное указание мажорной и минорной версии SDK для Compose 1.13.1
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -42,6 +41,9 @@ android {
     } else null
 
     buildTypes {
+        debug {
+            if (providers.gradleProperty("isolatedTests").orNull == "true") applicationIdSuffix = ".qa"
+        }
         release {
             signingConfig = releaseSigning
             optimization {
@@ -53,6 +55,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    bundle { language { enableSplit = false } }
     buildFeatures {
         compose = true
     }

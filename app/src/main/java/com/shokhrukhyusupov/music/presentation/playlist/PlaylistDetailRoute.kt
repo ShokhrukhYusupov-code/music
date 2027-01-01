@@ -48,6 +48,12 @@ fun PlaylistDetailRoute(
         }
 
         is PlaylistDetailUiState.Success -> {
+            val notice = androidx.compose.ui.res.stringResource(
+                com.shokhrukhyusupov.music.R.string.playlist_missing, state.excluded, state.unavailable,
+            )
+            LaunchedEffect(state.excluded, state.unavailable) {
+                if (state.excluded + state.unavailable > 0) snackbarHostState.showSnackbar(notice)
+            }
             val favorites = state.playlist.id == FAVORITES_ID
             PlaylistDetailScreen(
                 modifier = modifier,

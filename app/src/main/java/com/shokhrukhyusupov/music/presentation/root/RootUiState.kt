@@ -6,11 +6,10 @@ import com.shokhrukhyusupov.music.domain.model.AppSettings
 sealed interface RootUiState {
 
     /** Сессия или настройки ещё читаются. На экране держится splash. */
+    data object Failed : RootUiState
     data object Loading : RootUiState
 
     data class Ready(
-        val isAuthenticated: Boolean,
         val settings: AppSettings,
-        val guest: Boolean = false,
     ) : RootUiState
 }

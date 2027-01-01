@@ -59,8 +59,8 @@ internal fun LibraryHeader(
     onEditFolder: (LibraryFolder?) -> Unit,
     onDeleteFolder: (LibraryFolder) -> Unit,
     avatarUrl: String? = null,
-    avatarInitials: String = "Ш",
-    title: String = "Шохрух Юсупов",
+    avatarInitials: String = stringResource(R.string.device_guest).take(1),
+    title: String = stringResource(R.string.device_guest),
     onOpenDrawer: () -> Unit = {},
     onShowCreateDialog: () -> Unit,
 ) {

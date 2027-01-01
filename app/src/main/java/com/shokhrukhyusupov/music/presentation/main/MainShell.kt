@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerState
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination
@@ -45,7 +47,7 @@ fun MainShell(
     currentDestination: NavDestination?,
     selectedTab: AppRoute.Main,
     isDrawerGesturesEnabled: Boolean,
-    playerState: PlayerUiState,
+    playerState: StateFlow<PlayerUiState>,
     actions: MainShellActions,
     playerActions: MiniPlayerActions,
 ) {
@@ -61,7 +63,7 @@ fun MainShell(
             bottomBar = {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     MiniPlayerBar(
-                        state = playerState,
+                        state = playerState.collectAsStateWithLifecycle().value,
                         onOpenFullPlayer = playerActions.onOpenFullPlayer,
                         onTogglePlayPause = playerActions.onTogglePlayPause,
                         onNextClick = playerActions.onNextTrackClick,

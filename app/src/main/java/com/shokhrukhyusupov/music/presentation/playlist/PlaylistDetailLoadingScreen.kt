@@ -1,5 +1,7 @@
 package com.shokhrukhyusupov.music.presentation.playlist
 
+import com.shokhrukhyusupov.music.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,7 +48,7 @@ fun PlaylistDetailLoadingScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Назад",
+                            contentDescription = stringResource(R.string.cd_navigate_back),
                         )
                     }
                 },

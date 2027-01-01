@@ -18,11 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.Campaign
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.QueryStats
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.Icon
@@ -53,18 +48,9 @@ fun AppDrawer(
     gesturesEnabled: Boolean,
     onOpenRoute: (AppRoute.Main) -> Unit,
     modifier: Modifier = Modifier,
-    userName: String = "Шохрух Юсупов",
-    userInitial: String = "Ш",
-    onProfileClick: () -> Unit = {},
-    onAddAccountClick: () -> Unit = {},
-    onWhatsNewClick: () -> Unit = {},
-    onListeningStatsClick: () -> Unit = {},
-    onRecentsClick: () -> Unit = {},
-    onUpdatesClick: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
-    val guest = com.shokhrukhyusupov.music.presentation.root.LocalGuest.current
-    val profile = if (guest) androidx.compose.ui.res.stringResource(com.shokhrukhyusupov.music.R.string.device_guest) else userName
+    val profile = androidx.compose.ui.res.stringResource(com.shokhrukhyusupov.music.R.string.device_guest)
     ModalNavigationDrawer(
         drawerState = drawerState,
         gesturesEnabled = gesturesEnabled,
@@ -87,37 +73,11 @@ fun AppDrawer(
                 ) {
                     DrawerProfileHeader(
                         name = profile,
-                        initial = if (guest) profile.take(1) else userInitial.take(1).uppercase(),
-                        onClick = onProfileClick,
+                        initial = profile.take(1),
                     )
 
                     Spacer(modifier = Modifier.height(20.dp))
 
-                    DrawerActionRow(
-                        icon = Icons.Outlined.Add,
-                        label = "Add account",
-                        onClick = onAddAccountClick,
-                    )
-                    DrawerActionRow(
-                        icon = Icons.Outlined.Bolt,
-                        label = "What's new",
-                        onClick = onWhatsNewClick,
-                    )
-                    DrawerActionRow(
-                        icon = Icons.Outlined.QueryStats,
-                        label = "Listening stats",
-                        onClick = onListeningStatsClick,
-                    )
-                    DrawerActionRow(
-                        icon = Icons.Outlined.History,
-                        label = "Recents",
-                        onClick = onRecentsClick,
-                    )
-                    DrawerActionRow(
-                        icon = Icons.Outlined.Campaign,
-                        label = "Your Updates",
-                        onClick = onUpdatesClick,
-                    )
                     DrawerActionRow(
                         icon = Icons.Outlined.Settings,
                         label = androidx.compose.ui.res.stringResource(com.shokhrukhyusupov.music.R.string.settings_screen_title),
@@ -135,13 +95,11 @@ fun AppDrawer(
 private fun DrawerProfileHeader(
     name: String,
     initial: String,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

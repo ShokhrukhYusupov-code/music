@@ -15,10 +15,29 @@ import javax.inject.Inject
 
 @HiltViewModel
 class DeviceMusicViewModel @Inject constructor(
-    val music: DeviceMusic,
+    private val music: DeviceMusic,
     val player: PlaybackController,
     artists: ArtistRepository,
 ) : ViewModel() {
+    val permission = music.permission
+    fun toggleFavorite(id: String) = music.updateListening(id, favorite = true)
+    val historyFailed = music.historyFailed
+    val catalog = music.catalog
+    fun refresh(force: Boolean = true) = music.refresh(force)
+    suspend fun save(options: com.shokhrukhyusupov.music.domain.model.ScanOptions) =
+        !music.scan(true, options).failed
+
+    suspend fun previewCleanup(): Set<String> {
+        val catalog = music.scan(true)
+        check(catalog.allowed && !catalog.failed)
+        return music.missing()
+    }
+    suspend fun confirmCleanup(ids: Set<String>): Int {
+        val count = music.forget(ids)
+        music.scan(true)
+        return count
+    }
+
     val history = music.history.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     // MediaStore artist IDs are local to the device and differ from catalog IDs.

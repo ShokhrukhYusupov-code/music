@@ -1,12 +1,25 @@
 package com.shokhrukhyusupov.music.data.db
 
 import android.content.Context
+import kotlinx.coroutines.flow.update
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 class MusicDatabaseHelper(
     context: Context,
-) : SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
+    name: String? = DATABASE_NAME,
+) : SQLiteOpenHelper(context, name, null, DATABASE_VERSION) {
+
+    private val historyChanges = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    internal val historyRevision: kotlinx.coroutines.flow.StateFlow<Long> = historyChanges
+    internal fun historyChanged() = historyChanges.update { it + 1 }
+
+    private val revisions = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    internal val playlistRevision: kotlinx.coroutines.flow.StateFlow<Long> = revisions
+
+    internal fun playlistsChanged() {
+        revisions.update { it + 1 }
+    }
 
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
@@ -77,6 +90,9 @@ class MusicDatabaseHelper(
             """.trimIndent()
         )
 
+        addDeviceMetadata(db)
+        addKind(db)
+        createListening(db)
         db.execSQL("CREATE INDEX idx_tracks_artist_id ON tracks(artist_id)")
         db.execSQL("CREATE INDEX idx_tracks_album_id ON tracks(album_id)")
         db.execSQL("CREATE INDEX idx_playlists_user_id ON playlists(user_id)")
@@ -119,12 +135,47 @@ class MusicDatabaseHelper(
         }
 
         if (oldVersion < 5) {
-            db.execSQL("ALTER TABLE playlists RENAME COLUMN cover_url TO cover_uri")
+            // SQLite before 3.25 cannot rename columns. Keep the nullable legacy column
+            // so the parent table and its cascading foreign keys stay intact.
+            db.execSQL("ALTER TABLE playlists ADD COLUMN cover_uri TEXT")
+            db.execSQL("UPDATE playlists SET cover_uri = cover_url")
         }
+        if (oldVersion < 6 && newVersion >= 6) addDeviceMetadata(db)
+        if (oldVersion < 7 && newVersion >= 7) addKind(db)
+        if (oldVersion < 8 && newVersion >= 8) createListening(db)
+    }
+
+    private fun createListening(db: SQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE listening (
+                user_id TEXT NOT NULL,
+                track_id TEXT NOT NULL,
+                plays INTEGER NOT NULL,
+                last_play INTEGER NOT NULL,
+                favorite INTEGER NOT NULL,
+                PRIMARY KEY(user_id, track_id)
+            )
+        """.trimIndent())
+    }
+
+    private fun addKind(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE tracks ADD COLUMN kind TEXT NOT NULL DEFAULT 'MUSIC'")
+    }
+
+    private fun addDeviceMetadata(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE tracks ADD COLUMN source TEXT NOT NULL DEFAULT 'REMOTE'")
+        db.execSQL("ALTER TABLE tracks ADD COLUMN artist_name TEXT")
+        db.execSQL("ALTER TABLE tracks ADD COLUMN album_name TEXT")
+        db.execSQL("ALTER TABLE tracks ADD COLUMN folder TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE tracks ADD COLUMN added INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE tracks ADD COLUMN generation INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("UPDATE tracks SET source = 'DEVICE' WHERE id LIKE 'device:%'")
+        db.execSQL("CREATE INDEX idx_playlist_order ON playlist_tracks(playlist_id, position)")
+        db.execSQL("DROP INDEX IF EXISTS idx_playlist_tracks_playlist")
     }
 
     companion object {
         const val DATABASE_NAME = "music_app.db"
-        const val DATABASE_VERSION = 5
+        const val DATABASE_VERSION = 8
     }
 }

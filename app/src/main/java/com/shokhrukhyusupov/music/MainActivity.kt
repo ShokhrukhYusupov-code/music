@@ -37,6 +37,17 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
+            if (state == RootUiState.Failed) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = {},
+                    text = { androidx.compose.material3.Text(getString(R.string.local_start_failed)) },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(onClick = viewModel::retry) {
+                            androidx.compose.material3.Text(getString(R.string.library_retry))
+                        }
+                    },
+                )
+            }
             (state as? RootUiState.Ready)?.let { AppRoot(it) }
         }
     }

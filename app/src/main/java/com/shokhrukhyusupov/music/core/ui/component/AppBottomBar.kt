@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Search
@@ -42,18 +41,11 @@ sealed class BottomNavItem(
         titleRes = R.string.library
     )
 
-    data object Premium : BottomNavItem(
-        route = AppRoute.Main.Premium,
-        icon = Icons.Default.Diamond,
-        titleRes = R.string.premium
-    )
-
     companion object {
         val items = listOf(
             Home,
             Search,
             Library,
-            Premium
         )
     }
 }

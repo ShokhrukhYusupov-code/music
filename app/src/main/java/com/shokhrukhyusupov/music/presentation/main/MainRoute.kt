@@ -1,5 +1,6 @@
 package com.shokhrukhyusupov.music.presentation.main
 
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.shokhrukhyusupov.music.core.ui.component.player.PlayerUiState
@@ -13,7 +14,7 @@ import com.shokhrukhyusupov.music.core.ui.component.player.PlayerUiState
 fun MainRoute(
     onDeviceSettings: () -> Unit,
     onOpenAddTracks: (String) -> Unit,
-    playerState: PlayerUiState,
+    playerState: StateFlow<PlayerUiState>,
     onOpenFullPlayer: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNextTrackClick: () -> Unit,

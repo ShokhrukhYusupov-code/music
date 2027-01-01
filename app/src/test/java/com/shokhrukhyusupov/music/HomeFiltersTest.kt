@@ -7,10 +7,11 @@ import com.shokhrukhyusupov.music.presentation.home.filterHome
 import com.shokhrukhyusupov.music.presentation.model.TrackUiModel
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import com.shokhrukhyusupov.music.domain.model.AudioKind
 
 class HomeFiltersTest {
-    private val items = listOf("Artist", "Podcast host", "AudioBook reader").map {
-        TrackUiModel(Track(it, it, it, "album", 1000, null), it)
+    private val items = listOf("Podcast host", "Разговор", "Книга").mapIndexed { index, it ->
+        TrackUiModel(Track(it, it, it, "album", 1000, null, kind = AudioKind.entries[index]), it)
     }
 
     @Test fun combiningCategoriesKeepsPlaybackOrder() {

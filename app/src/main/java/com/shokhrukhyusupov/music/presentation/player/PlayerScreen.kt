@@ -4,6 +4,12 @@ import com.shokhrukhyusupov.music.presentation.track.rememberTrackMenu
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -45,6 +51,7 @@ fun PlayerScreen(
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
     modifier: Modifier = Modifier,
+    progress: () -> Long = { state.progressMs },
 ) {
     val openMenu = rememberTrackMenu()
     val track = state.currentTrack
@@ -90,37 +97,49 @@ fun PlayerScreen(
             return@AppScaffold
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = dimensions.spacingLarge),
-            verticalArrangement = Arrangement.SpaceEvenly,
-            horizontalAlignment = Alignment.CenterHorizontally,
+        BoxWithConstraints(
+            Modifier.fillMaxSize().padding(paddingValues),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            PlayerArtwork(
-                title = track.track.title,
-                coverUrl = track.track.coverUrl,
-            )
-            PlayerTrackInfo(
-                title = track.track.title,
-                artist = track.artistName,
-            )
-            PlayerSeekBar(
-                progressMs = state.progressMs,
-                durationMs = state.durationMs,
-                onSeekTo = onSeekTo,
-            )
-            PlayerControls(
-                isPlaying = state.isPlaying,
-                shuffleEnabled = state.shuffleEnabled,
-                repeatMode = state.repeatMode,
-                onTogglePlayPause = onTogglePlayPause,
-                onPreviousClick = onPreviousClick,
-                onNextClick = onNextClick,
-                onToggleShuffle = onToggleShuffle,
-                onCycleRepeat = onCycleRepeat,
-            )
+            val artwork = (maxHeight * 0.46f).coerceIn(96.dp, 440.dp)
+            Column(
+                modifier = Modifier.widthIn(max = 540.dp)
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .padding(horizontal = if (maxWidth < 360.dp) 12.dp else dimensions.spacingLarge),
+                verticalArrangement = Arrangement.SpaceEvenly,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                PlayerArtwork(
+                    modifier = Modifier.widthIn(max = artwork),
+                    title = track.track.title,
+                    coverUrl = track.track.coverUrl,
+                )
+                PlayerTrackInfo(
+                    title = track.track.title,
+                    artist = track.artistName,
+                )
+                LiveSeekBar(
+                    progress = progress,
+                    durationMs = state.durationMs,
+                    onSeekTo = onSeekTo,
+                )
+                PlayerControls(
+                    isPlaying = state.isPlaying,
+                    shuffleEnabled = state.shuffleEnabled,
+                    repeatMode = state.repeatMode,
+                    onTogglePlayPause = onTogglePlayPause,
+                    onPreviousClick = onPreviousClick,
+                    onNextClick = onNextClick,
+                    onToggleShuffle = onToggleShuffle,
+                    onCycleRepeat = onCycleRepeat,
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun LiveSeekBar(progress: () -> Long, durationMs: Long, onSeekTo: (Long) -> Unit) {
+    PlayerSeekBar(progressMs = progress(), durationMs = durationMs, onSeekTo = onSeekTo)
 }

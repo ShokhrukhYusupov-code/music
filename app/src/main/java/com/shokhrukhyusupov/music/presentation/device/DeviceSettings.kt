@@ -1,5 +1,6 @@
 package com.shokhrukhyusupov.music.presentation.device
 
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,16 +34,45 @@ private enum class Picker { DURATION, SIZE, FOLDERS, TABS }
 
 private val optionsSaver = Saver<ScanOptions, String>(
     save = { Json.encodeToString(it) },
-    restore = { Json.decodeFromString(it) },
+    restore = { com.shokhrukhyusupov.music.data.repository.CatalogJson.options(it) },
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeviceSettings(model: DeviceMusicViewModel, modifier: Modifier = Modifier, back: () -> Unit) {
-    val state by model.music.catalog.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { model.music.refresh(false) }
+    val historyFailed by model.historyFailed.collectAsStateWithLifecycle()
+    val state by model.catalog.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { model.refresh(false) }
     var draft by rememberSaveable(state.options, stateSaver = optionsSaver) { mutableStateOf(state.options) }
     var picker by rememberSaveable { mutableStateOf<Picker?>(null) }
+    val saveScope = rememberCoroutineScope()
+    var preview by remember { mutableStateOf<Set<String>?>(null) }
+    var checking by remember { mutableStateOf(false) }
+    val messages = remember { SnackbarHostState() }
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    fun cleanup(ids: Set<String>? = null) {
+        if (checking) return
+        checking = true
+        saveScope.launch {
+            try {
+                if (ids == null) {
+                    val missing = model.previewCleanup()
+                    if (missing.isEmpty()) messages.showSnackbar(resources.getString(R.string.cleanup_none))
+                    else preview = missing
+                } else {
+                    val count = model.confirmCleanup(ids)
+                    messages.showSnackbar(resources.getString(R.string.cleanup_done, count))
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                messages.showSnackbar(resources.getString(R.string.scan_failed))
+            } finally {
+                checking = false
+            }
+        }
+    }
+    var saving by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val dims = MaterialTheme.dimensions
     val tabs = LibraryTab.entries.filter { it != LibraryTab.PLAYLISTS }.associate { it.name to stringResource(it.label) }
@@ -50,6 +80,7 @@ fun DeviceSettings(model: DeviceMusicViewModel, modifier: Modifier = Modifier, b
 
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(messages) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.device_music), style = MaterialTheme.typography.titleLarge) },
@@ -60,8 +91,17 @@ fun DeviceSettings(model: DeviceMusicViewModel, modifier: Modifier = Modifier, b
                 },
                 actions = {
                     TextButton(
-                        enabled = draft != state.options,
-                        onClick = { model.music.refresh(true, draft); back() },
+                        enabled = !saving && (draft != state.options || state.failed),
+                        onClick = {
+                            saving = true
+                            saveScope.launch {
+                                try {
+                                    if (model.save(draft)) back()
+                                } finally {
+                                    saving = false
+                                }
+                            }
+                        },
                     ) { Text(stringResource(R.string.folder_save)) }
                 },
             )
@@ -72,6 +112,9 @@ fun DeviceSettings(model: DeviceMusicViewModel, modifier: Modifier = Modifier, b
             contentPadding = PaddingValues(dims.screenPadding),
             verticalArrangement = Arrangement.spacedBy(dims.spacingMedium),
         ) {
+            if (historyFailed) item {
+                Text(stringResource(R.string.history_error), color = colors.error)
+            }
             item {
                 Surface(shape = MaterialTheme.shapes.large, color = colors.secondaryContainer) {
                     Row(
@@ -91,7 +134,7 @@ fun DeviceSettings(model: DeviceMusicViewModel, modifier: Modifier = Modifier, b
                         )
                         if (state.loading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                         else if (state.allowed) FilledTonalButton(
-                            onClick = { model.music.refresh() },
+                            onClick = { model.refresh() },
                             colors = ButtonDefaults.filledTonalButtonColors(containerColor = colors.surface),
                             contentPadding = PaddingValues(horizontal = 12.dp),
                         ) {
@@ -132,6 +175,12 @@ fun DeviceSettings(model: DeviceMusicViewModel, modifier: Modifier = Modifier, b
                 }
             }
             item {
+                if (android.os.Build.VERSION.SDK_INT >= 30 && state.allowed) {
+                    OutlinedButton(
+                        enabled = !state.loading && !state.failed && !checking && !saving,
+                        onClick = { cleanup() }, modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.cleanup_title)) }
+                }
                 SectionLabel(R.string.library)
                 SettingsSection {
                     Option(Icons.Outlined.ViewCarousel, R.string.visible_tabs, countLabel(tabs, draft.hiddenTabs)) {
@@ -140,6 +189,21 @@ fun DeviceSettings(model: DeviceMusicViewModel, modifier: Modifier = Modifier, b
                 }
             }
         }
+    }
+    preview?.let { ids ->
+        AlertDialog(
+            onDismissRequest = { preview = null },
+            title = { Text(stringResource(R.string.cleanup_title)) },
+            text = { Text(stringResource(R.string.cleanup_confirm, ids.size)) },
+            confirmButton = {
+                TextButton(onClick = { preview = null; cleanup(ids) }) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { preview = null }) { Text(stringResource(android.R.string.cancel)) }
+            },
+        )
     }
     picker?.let { choice ->
         val close = { picker = null }

@@ -6,9 +6,6 @@ import kotlinx.serialization.Serializable
 sealed interface AppRoute {
 
     @Serializable
-    data object Login : AppRoute
-
-    @Serializable
     data object Player : AppRoute
 
     @Serializable
@@ -34,9 +31,6 @@ sealed interface AppRoute {
 
         @Serializable
         data object Library : Main
-
-        @Serializable
-        data object Premium : Main
 
         @Serializable
         data object Settings : Main

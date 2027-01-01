@@ -135,15 +135,14 @@ private fun LibraryScreenContent(
 ) {
     val device: DeviceMusicViewModel = hiltViewModel()
     val history by device.history.collectAsStateWithLifecycle()
-    val catalog by device.music.catalog.collectAsStateWithLifecycle()
-    LaunchedEffect(device) { device.music.refresh(false) }
+    val catalog by device.catalog.collectAsStateWithLifecycle()
+    LaunchedEffect(device) { device.refresh(false) }
     val listState = rememberLazyListState()
     val header = rememberScrollingHeader(listState)
 
     var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
     val library = uiState as? LibraryUiState.Success
     val folders = library?.folders.orEmpty()
-    val guest = com.shokhrukhyusupov.music.presentation.root.LocalGuest.current
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(library?.orderError) {
         if (library?.orderError == true) {
@@ -210,8 +209,8 @@ private fun LibraryScreenContent(
 
         LibraryHeader(
             hiddenTabs = catalog.options.hiddenTabs,
-            title = if (guest) stringResource(R.string.device_guest) else "Шохрух Юсупов",
-            avatarInitials = if (guest) stringResource(R.string.device_guest).take(1) else "Ш",
+            title = stringResource(R.string.device_guest),
+            avatarInitials = stringResource(R.string.device_guest).take(1),
             order = library?.order.orEmpty(),
             onReorder = actions.reorderTabs,
             folders = folders,
@@ -265,7 +264,6 @@ private fun LibraryOverlays(
             coverUri = playlist.coverUri,
             onDismiss = onDismissSheet,
             onPlayClick = { actions.onPlaylistClick(playlist.id) },
-            onEditClick = { /* TODO: открыть диалог редактирования */ },
             onDeleteClick = { actions.onDeletePlaylist(playlist.id) },
         )
     }

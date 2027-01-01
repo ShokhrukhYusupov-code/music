@@ -1,19 +1,17 @@
 package com.shokhrukhyusupov.music.presentation.playlist
 
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import com.shokhrukhyusupov.music.R
 import androidx.lifecycle.SavedStateHandle
-import com.shokhrukhyusupov.music.domain.model.FAVORITES_ID
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shokhrukhyusupov.music.domain.model.Track
-import com.shokhrukhyusupov.music.domain.repository.ArtistRepository
 import com.shokhrukhyusupov.music.domain.repository.PlaylistRepository
-import com.shokhrukhyusupov.music.domain.repository.TrackRepository
 import com.shokhrukhyusupov.music.playback.PlaybackController
 import com.shokhrukhyusupov.music.presentation.model.TrackUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -22,11 +20,10 @@ import javax.inject.Inject
 
 @HiltViewModel
 class PlaylistDetailViewModel @Inject constructor(
+    private val strings: com.shokhrukhyusupov.music.core.locale.LocalStrings,
     savedStateHandle: SavedStateHandle,
     private val playlistRepository: PlaylistRepository,
     private val device: com.shokhrukhyusupov.music.data.datasource.local.DeviceMusic,
-    private val trackRepository: TrackRepository,
-    private val artistRepository: ArtistRepository,
     private val playbackController: PlaybackController,
 ) : ViewModel() {
 
@@ -44,7 +41,7 @@ class PlaylistDetailViewModel @Inject constructor(
         observePlayback()
         viewModelScope.launch {
             device.scan()
-            device.catalog.distinctUntilChangedBy { it.tracks }.collect { loadPlaylistDetails() }
+            device.catalog.collect { if (!it.loading) loadPlaylistDetails() }
         }
     }
 
@@ -52,37 +49,26 @@ class PlaylistDetailViewModel @Inject constructor(
         playlistJob?.cancel()
         playlistJob = viewModelScope.launch {
             _uiState.value = PlaylistDetailUiState.Loading
-            val catalog = mutableMapOf<String, TrackUiModel>()
+            val snapshot = device.catalog.value
+            val catalog = snapshot.tracks.associateBy { it.id }
             playlistRepository.observePlaylist(playlistId).collect { result ->
                 val playlist = result.getOrElse {
                     _uiState.value = PlaylistDetailUiState.Error(
-                        it.message ?: "Не удалось загрузить плейлист",
+                        strings[R.string.playlist_load_failed],
                     )
                     return@collect
                 }
 
-                var error: String? = null
-                if (playlistId == FAVORITES_ID) {
-                    for (track in device.catalog.value.tracks) {
-                        catalog[track.id] = track.toUiModel(null)
-                    }
-                } else if (playlist.trackIds.any { it !in catalog }) {
-                    val tracks = trackRepository.getTracks()
-                    val artists = artistRepository.getArtists()
-                    val names = artists.getOrDefault(emptyList()).associateBy { it.id }
-                    for (track in tracks.getOrDefault(emptyList())) {
-                        catalog[track.id] = track.toUiModel(names[track.artistId]?.name)
-                    }
-                    error = tracks.exceptionOrNull()?.message ?: artists.exceptionOrNull()?.message
-                }
-
+                val tracks = playlist.trackIds.mapNotNull { catalog[it]?.toUiModel(null) }
+                val excluded = playlist.trackIds.count { it in snapshot.excludedIds }
                 val playback = playbackController.state.value
                 _uiState.value = PlaylistDetailUiState.Success(
                     playlist = playlist,
-                    tracks = playlist.trackIds.mapNotNull(catalog::get),
+                    tracks = tracks,
+                    excluded = excluded,
+                    unavailable = playlist.trackIds.size - tracks.size - excluded,
                     currentTrackId = playback.currentTrackId,
                     isPlaying = playback.isPlaying,
-                    errorMessage = error,
                 )
             }
         }
@@ -91,7 +77,7 @@ class PlaylistDetailViewModel @Inject constructor(
     private fun Track.toUiModel(artistName: String?): TrackUiModel {
         return TrackUiModel(
             track = this,
-            artistName = this.artistName ?: artistName ?: "Неизвестный исполнитель",
+            artistName = this.artistName ?: artistName ?: strings[R.string.device_unknown],
         )
     }
 
@@ -101,7 +87,7 @@ class PlaylistDetailViewModel @Inject constructor(
                 playlistId = playlistId,
                 trackId = trackId,
             ).onFailure { error ->
-                setErrorMessage(error.message ?: "Не удалось удалить трек")
+                setErrorMessage(strings[R.string.playlist_remove_failed])
             }
         }
     }
@@ -138,7 +124,9 @@ class PlaylistDetailViewModel @Inject constructor(
 
     private fun observePlayback() {
         viewModelScope.launch {
-            playbackController.state.collect { playback ->
+            playbackController.state
+                .distinctUntilChangedBy { Triple(it.currentTrackId, it.isPlaying, it.errorMessage) }
+                .collect { playback ->
                 _uiState.update { current ->
                     if (current is PlaylistDetailUiState.Success) {
                         current.copy(

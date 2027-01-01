@@ -1,6 +1,9 @@
 package com.shokhrukhyusupov.music.presentation.library.component
 
 import android.net.Uri
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.res.stringResource
+import com.shokhrukhyusupov.music.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -23,9 +26,9 @@ fun CreatePlaylistDialog(
     onDismiss: () -> Unit,
     onCreate: (title: String, description: String?, coverUri: String?) -> Unit
 ) {
-    var title by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
+    var title by rememberSaveable { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf("") }
+    var selectedImageUri by rememberSaveable { mutableStateOf<Uri?>(null) }
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -35,7 +38,7 @@ fun CreatePlaylistDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Новый плейлист") },
+        title = { Text(stringResource(R.string.create_playlist)) },
         text = {
             Column(
                 modifier = Modifier
@@ -55,7 +58,7 @@ fun CreatePlaylistDialog(
                     if (selectedImageUri != null) {
                         AsyncImage(
                             model = selectedImageUri,
-                            contentDescription = "Обложка плейлиста",
+                            contentDescription = stringResource(R.string.playlist_cover),
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
@@ -63,12 +66,12 @@ fun CreatePlaylistDialog(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
                                 imageVector = Icons.Default.Add,
-                                contentDescription = "Добавить обложку",
+                                contentDescription = stringResource(R.string.playlist_cover),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Обложка",
+                                text = stringResource(R.string.playlist_cover),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -79,14 +82,14 @@ fun CreatePlaylistDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Название") },
+                    label = { Text(stringResource(R.string.playlist_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text("Описание (необязательно)") },
+                    label = { Text(stringResource(R.string.playlist_description)) },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -104,12 +107,12 @@ fun CreatePlaylistDialog(
                 },
                 enabled = title.isNotBlank()
             ) {
-                Text("Создать")
+                Text(stringResource(R.string.create_playlist))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Отмена")
+                Text(stringResource(android.R.string.cancel))
             }
         }
     )

@@ -6,10 +6,6 @@ import com.shokhrukhyusupov.music.data.datasource.local.LocalSettingsDataSource
 import com.shokhrukhyusupov.music.data.datasource.local.LocalTrackDataSource
 import com.shokhrukhyusupov.music.data.datasource.local.SqliteArtistDataSource
 import com.shokhrukhyusupov.music.data.datasource.local.SqliteTrackDataSource
-import com.shokhrukhyusupov.music.data.datasource.remote.RemoteArtistDataSource
-import com.shokhrukhyusupov.music.data.datasource.remote.RemoteTrackDataSource
-import com.shokhrukhyusupov.music.data.datasource.remote.StubRemoteArtistDataSource
-import com.shokhrukhyusupov.music.data.datasource.remote.StubRemoteTrackDataSource
 import com.shokhrukhyusupov.music.data.repository.ArtistRepositoryImpl
 import com.shokhrukhyusupov.music.data.repository.AuthRepositoryImpl
 import com.shokhrukhyusupov.music.data.repository.PlaylistRepositoryImpl
@@ -52,12 +48,6 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun bindRemoteTrackDataSource(
-        impl: StubRemoteTrackDataSource,
-    ): RemoteTrackDataSource
-
-    @Binds
-    @Singleton
     abstract fun bindTrackRepository(
         impl: TrackRepositoryImpl,
     ): TrackRepository
@@ -67,12 +57,6 @@ abstract class RepositoryModule {
     abstract fun bindLocalArtistDataSource(
         impl: SqliteArtistDataSource,
     ): LocalArtistDataSource
-
-    @Binds
-    @Singleton
-    abstract fun bindRemoteArtistDataSource(
-        impl: StubRemoteArtistDataSource,
-    ): RemoteArtistDataSource
 
     @Binds
     @Singleton

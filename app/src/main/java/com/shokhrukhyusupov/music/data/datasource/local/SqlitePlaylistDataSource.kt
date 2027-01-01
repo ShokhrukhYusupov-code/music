@@ -7,6 +7,8 @@ import androidx.core.database.sqlite.transaction
 import com.shokhrukhyusupov.music.data.db.MusicDatabaseHelper
 import com.shokhrukhyusupov.music.domain.model.Playlist
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
@@ -28,50 +30,41 @@ class SqlitePlaylistDataSource(
             }
         }
 
-    suspend fun getPlaylistsForUser(userId: String): Result<List<Playlist>> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val db = dbHelper.readableDatabase
-                val sql = """
-                    SELECT id, user_id, title, description, cover_uri
-                    FROM playlists
-                    WHERE user_id = ?
-                    ORDER BY rowid DESC
-                """.trimIndent()
+    fun observePlaylist(id: String, owner: String) = dbHelper.playlistRevision
+        .map { getPlaylistById(id, owner) }
+        .distinctUntilChanged()
 
-                db.rawQuery(sql, arrayOf(userId)).use { cursor ->
-                    val playlists = mutableListOf<Playlist>()
-                    while (cursor.moveToNext()) {
-                        val playlistId = cursor.getString(cursor.getColumnIndexOrThrow("id"))
-                        val trackIds = getTrackIdsForPlaylist(db, playlistId)
-                        playlists += cursor.toPlaylist(trackIds)
-                    }
-                    playlists
-                }
-            }
-        }
+    suspend fun getPlaylistsForUser(userId: String) =
+        getPlaylistsForUserPaginated(userId, Int.MAX_VALUE, 0)
 
     suspend fun getPlaylistsForUserPaginated(
         userId: String,
         limit: Int,
-        offset: Int
+        offset: Int,
     ): Result<List<Playlist>> = withContext(Dispatchers.IO) {
         runCatching {
-            val db = dbHelper.readableDatabase
+            require(limit >= 0 && offset >= 0)
+            // Page the parents before joining, otherwise LIMIT can truncate a playlist.
             val sql = """
-                SELECT id, user_id, title, description, cover_uri
-                FROM playlists
-                WHERE user_id = ?
-                ORDER BY rowid DESC
-                LIMIT ? OFFSET ?
+                SELECT p.*, t.track_id
+                FROM (
+                    SELECT rowid AS sequence, id, user_id, title, description, cover_uri
+                    FROM playlists WHERE user_id = ? ORDER BY rowid DESC LIMIT ? OFFSET ?
+                ) AS p
+                LEFT JOIN playlist_tracks AS t ON t.playlist_id = p.id
+                ORDER BY p.sequence DESC, t.position ASC
             """.trimIndent()
-
-            db.rawQuery(sql, arrayOf(userId, limit.toString(), offset.toString())).use { cursor ->
+            dbHelper.readableDatabase.rawQuery(sql, arrayOf(userId, limit.toString(), offset.toString())).use { cursor ->
                 val playlists = mutableListOf<Playlist>()
+                val id = cursor.getColumnIndexOrThrow("id")
+                val track = cursor.getColumnIndexOrThrow("track_id")
+                var ids = mutableListOf<String>()
                 while (cursor.moveToNext()) {
-                    val playlistId = cursor.getString(cursor.getColumnIndexOrThrow("id"))
-                    val trackIds = getTrackIdsForPlaylist(db, playlistId)
-                    playlists += cursor.toPlaylist(trackIds)
+                    if (playlists.lastOrNull()?.id != cursor.getString(id)) {
+                        ids = mutableListOf()
+                        playlists.add(cursor.toPlaylist(ids))
+                    }
+                    if (!cursor.isNull(track)) ids.add(cursor.getString(track))
                 }
                 playlists
             }
@@ -100,63 +93,27 @@ class SqlitePlaylistDataSource(
                     }
                 }
                 db.insertOrThrow("playlists", null, values)
-                Unit
+                dbHelper.playlistsChanged()
             }
         }
 
-    suspend fun savePlaylists(playlists: List<Playlist>): Result<Unit> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val db = dbHelper.writableDatabase
-                db.transaction {
-                    for ((id, userId, title, description, coverUri) in playlists) {
-                        val values = ContentValues().apply {
-                            put("id", id)
-                            put("user_id", userId)
-                            put("title", title)
-                            put("description", description)
-                            if (coverUri != null) {
-                                put("cover_uri", coverUri)
-                            } else {
-                                putNull("cover_uri")
-                            }
-                        }
-                        val updatedRows = update(
-                            "playlists",
-                            values,
-                            "id = ?",
-                            arrayOf(id),
-                        )
-                        if (updatedRows == 0) {
-                            insertWithOnConflict(
-                                "playlists",
-                                null,
-                                values,
-                                SQLiteDatabase.CONFLICT_IGNORE,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-    suspend fun getPlaylistById(playlistId: String): Result<Playlist> =
+    suspend fun getPlaylistById(playlistId: String, userId: String): Result<Playlist> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val db = dbHelper.readableDatabase
                 val sql = """
                     SELECT id, user_id, title, description, cover_uri
                     FROM playlists
-                    WHERE id = ?
+                    WHERE id = ? AND user_id = ?
                     LIMIT 1
                 """.trimIndent()
 
-                db.rawQuery(sql, arrayOf(playlistId)).use { cursor ->
+                db.rawQuery(sql, arrayOf(playlistId, userId)).use { cursor ->
                     if (cursor.moveToFirst()) {
                         val trackIds = getTrackIdsForPlaylist(db, playlistId)
                         cursor.toPlaylist(trackIds)
                     } else {
-                        throw NoSuchElementException("Плейлист с id=$playlistId не найден в локальной базе")
+                        throw NoSuchElementException("Playlist unavailable")
                     }
                 }
             }
@@ -178,11 +135,13 @@ class SqlitePlaylistDataSource(
         }
     }
 
-    suspend fun addTracksToPlaylist(playlistId: String, trackIds: Set<String>): Result<Unit> =
+    suspend fun addTracksToPlaylist(playlistId: String, trackIds: Set<String>, userId: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val db = dbHelper.writableDatabase
                 db.transaction {
+                    rawQuery("SELECT 1 FROM playlists WHERE id = ? AND user_id = ?",
+                        arrayOf(playlistId, userId)).use { check(it.moveToFirst()) }
                     var position = rawQuery(
                         "SELECT COALESCE(MAX(position) + 1, 0) FROM playlist_tracks WHERE playlist_id = ?",
                         arrayOf(playlistId),
@@ -201,30 +160,31 @@ class SqlitePlaylistDataSource(
                         }
                     }
                 }
+                dbHelper.playlistsChanged()
             }
         }
 
-    suspend fun removeTrackFromPlaylist(playlistId: String, trackId: String): Result<Unit> =
+    suspend fun removeTrackFromPlaylist(playlistId: String, trackId: String, userId: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val db = dbHelper.writableDatabase
-                db.delete(
+                check(db.delete(
                     "playlist_tracks",
-                    "playlist_id = ? AND track_id = ?",
-                    arrayOf(playlistId, trackId),
-                )
-                Unit
+                    "playlist_id = ? AND track_id = ? AND playlist_id IN (SELECT id FROM playlists WHERE user_id = ?)",
+                    arrayOf(playlistId, trackId, userId),
+                ) == 1)
+                dbHelper.playlistsChanged()
             }
         }
 
-    suspend fun deletePlaylist(playlistId: String): Result<Unit> =
+    suspend fun deletePlaylist(playlistId: String, userId: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val db = dbHelper.writableDatabase
                 db.transaction {
-                    db.delete("playlists", "id = ?", arrayOf(playlistId))
+                    check(db.delete("playlists", "id = ? AND user_id = ?", arrayOf(playlistId, userId)) == 1)
                 }
-                Unit
+                dbHelper.playlistsChanged()
             }
         }
 

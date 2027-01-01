@@ -22,6 +22,9 @@ object SettingsDataStoreModule {
         @ApplicationContext context: Context
     ): DataStore<Preferences> =
         PreferenceDataStoreFactory.create(
+            corruptionHandler = androidx.datastore.core.handlers.ReplaceFileCorruptionHandler {
+                androidx.datastore.preferences.core.emptyPreferences()
+            },
             produceFile = {
                 context.preferencesDataStoreFile("app_settings")
             }

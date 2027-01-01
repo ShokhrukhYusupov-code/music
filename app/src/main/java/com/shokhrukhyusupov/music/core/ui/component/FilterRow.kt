@@ -20,6 +20,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -62,7 +64,7 @@ internal fun FilterRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Surface(
-            modifier = Modifier.size(32.dp),
+            modifier = Modifier.size(48.dp),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
@@ -81,6 +83,8 @@ internal fun FilterRow(
             }
         }
         ReorderableTabs(ids, filters, reordering, onReorder) { id ->
+            val earlier = stringResource(R.string.move_earlier)
+            val later = stringResource(R.string.move_later)
             val selected = id in filters || (id == resetId && filters.isEmpty())
             var menu by remember { mutableStateOf(false) }
             val colors = MaterialTheme.colorScheme
@@ -89,7 +93,20 @@ internal fun FilterRow(
                     shape = CircleShape,
                     color = if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
                     contentColor = if (selected) colors.onSecondaryContainer else colors.onSurface,
-                    modifier = Modifier.clip(CircleShape).semantics { this.selected = selected }
+                    modifier = Modifier.heightIn(min = 48.dp).clip(CircleShape).semantics {
+                        this.selected = selected
+                        val position = ids.indexOf(id)
+                        customActions = buildList {
+                            if (position > 0) add(CustomAccessibilityAction(earlier) {
+                                onReorder(ids.moveTab(position, position - 1))
+                                true
+                            })
+                            if (position in 0 until ids.lastIndex) add(CustomAccessibilityAction(later) {
+                                onReorder(ids.moveTab(position, position + 1))
+                                true
+                            })
+                        }
+                    }
                         .combinedClickable(
                             enabled = !reordering,
                             onLongClick = { menu = true },

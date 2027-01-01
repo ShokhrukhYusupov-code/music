@@ -1,6 +1,9 @@
 package com.shokhrukhyusupov.music.data.datasource.local
 
 import android.content.ContentValues
+import androidx.core.database.sqlite.transaction
+import com.shokhrukhyusupov.music.domain.model.TrackSource
+import com.shokhrukhyusupov.music.domain.model.AudioKind
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import com.shokhrukhyusupov.music.data.db.MusicDatabaseHelper
@@ -17,7 +20,7 @@ class SqliteTrackDataSource(
             runCatching {
                 val db = dbHelper.readableDatabase
                 val sql = """
-                    SELECT id, title, artist_id, album_id, duration, cover_url, audio_url
+                    SELECT *
                     FROM tracks WHERE id NOT LIKE 'device:%'
                 """.trimIndent()
 
@@ -36,7 +39,7 @@ class SqliteTrackDataSource(
             runCatching {
                 val db = dbHelper.readableDatabase
                 val sql = """
-                    SELECT id, title, artist_id, album_id, duration, cover_url, audio_url
+                    SELECT *
                     FROM tracks
                     WHERE id = ?
                     LIMIT 1
@@ -50,6 +53,31 @@ class SqliteTrackDataSource(
                 }
             }
         }
+
+    override suspend fun identities() = withContext(Dispatchers.IO) {
+        dbHelper.readableDatabase.rawQuery(
+            "SELECT id, generation FROM tracks WHERE id LIKE 'device:%'", null,
+        ).use { cursor ->
+            buildMap { while (cursor.moveToNext()) put(cursor.getString(0), cursor.getLong(1)) }
+        }
+    }
+
+    override suspend fun forgetMissing(ids: Set<String>, owner: String) = withContext(Dispatchers.IO) {
+        dbHelper.writableDatabase.transaction {
+            for (id in ids) {
+                require(id.startsWith("device:external_primary:"))
+                delete("listening", "user_id = ? AND track_id = ?", arrayOf(owner, id))
+                delete("playlist_tracks",
+                    "track_id = ? AND playlist_id IN (SELECT id FROM playlists WHERE user_id = ?)",
+                    arrayOf(id, owner))
+                // The cache is shared. Never cascade into another profile's playlist.
+                delete("tracks", "id = ? AND NOT EXISTS (SELECT 1 FROM playlist_tracks WHERE track_id = ?)",
+                    arrayOf(id, id))
+            }
+        }
+        dbHelper.playlistsChanged()
+        dbHelper.historyChanged()
+    }
 
     override suspend fun saveTracks(tracks: List<Track>): Result<Unit> =
         withContext(Dispatchers.IO) {
@@ -67,12 +95,7 @@ class SqliteTrackDataSource(
                             arrayOf(track.id),
                         )
                         if (updatedRows == 0) {
-                            db.insertWithOnConflict(
-                                "tracks",
-                                null,
-                                values,
-                                SQLiteDatabase.CONFLICT_IGNORE,
-                            )
+                            db.insertOrThrow("tracks", null, values)
                         }
                     }
                     db.setTransactionSuccessful()
@@ -98,6 +121,13 @@ class SqliteTrackDataSource(
         val audioUrlIndex = getColumnIndexOrThrow("audio_url")
         return Track(
             id = getString(getColumnIndexOrThrow("id")),
+            kind = AudioKind.valueOf(getString(getColumnIndexOrThrow("kind"))),
+            source = TrackSource.valueOf(getString(getColumnIndexOrThrow("source"))),
+            artistName = getString(getColumnIndexOrThrow("artist_name")),
+            albumName = getString(getColumnIndexOrThrow("album_name")),
+            folder = getString(getColumnIndexOrThrow("folder")),
+            added = getLong(getColumnIndexOrThrow("added")),
+            generation = getLong(getColumnIndexOrThrow("generation")),
             title = getString(getColumnIndexOrThrow("title")),
             artistId = getString(getColumnIndexOrThrow("artist_id")),
             albumId = getString(getColumnIndexOrThrow("album_id")),
@@ -116,5 +146,12 @@ class SqliteTrackDataSource(
             put("duration", duration)
             put("cover_url", coverUrl)
             put("audio_url", audioUrl)
+            put("kind", kind.name)
+            put("source", source.name)
+            put("artist_name", artistName)
+            put("album_name", albumName)
+            put("folder", folder)
+            put("added", added)
+            put("generation", generation)
         }
 }

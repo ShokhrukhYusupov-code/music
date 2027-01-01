@@ -28,12 +28,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shokhrukhyusupov.music.R
 import com.shokhrukhyusupov.music.core.ui.component.track.TrackRow
-import com.shokhrukhyusupov.music.playback.PlaybackQueue
+import com.shokhrukhyusupov.music.playback.QueueControls
 import com.shokhrukhyusupov.music.playback.QueueEntry
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QueueScreen(queue: PlaybackQueue, onBack: () -> Unit, onToggle: () -> Unit) {
+fun QueueScreen(queue: QueueControls, onBack: () -> Unit, onToggle: () -> Unit) {
     val state by queue.state.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
     var confirming by remember { mutableStateOf(false) }
@@ -108,7 +108,7 @@ fun QueueScreen(queue: PlaybackQueue, onBack: () -> Unit, onToggle: () -> Unit) 
 private data class Drag(val index: Int, val height: Int, val grab: Float)
 
 @Composable
-private fun UpcomingList(entries: List<QueueEntry>, queue: PlaybackQueue) {
+private fun UpcomingList(entries: List<QueueEntry>, queue: QueueControls) {
     val list = rememberLazyListState()
     val haptic = LocalHapticFeedback.current
     val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
@@ -219,7 +219,7 @@ private fun UpcomingList(entries: List<QueueEntry>, queue: PlaybackQueue) {
 }
 
 @Composable
-private fun QueueRow(item: QueueEntry, queue: PlaybackQueue, modifier: Modifier = Modifier) {
+private fun QueueRow(item: QueueEntry, queue: QueueControls, modifier: Modifier = Modifier) {
     TrackRow(
         title = item.title, subtitle = item.artist, coverUrl = item.cover, modifier = modifier,
         onClick = { queue.play(item.key) },

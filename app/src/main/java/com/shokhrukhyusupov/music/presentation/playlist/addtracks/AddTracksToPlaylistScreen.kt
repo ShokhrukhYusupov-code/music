@@ -72,12 +72,12 @@ fun AddTracksToPlaylistScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("Добавить треки") },
+                title = { Text(stringResource(R.string.playlist_add_tracks)) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Назад",
+                            contentDescription = stringResource(R.string.cd_navigate_back),
                         )
                     }
                 },
@@ -93,7 +93,7 @@ fun AddTracksToPlaylistScreen(
                     } else {
                         Icon(
                             imageVector = Icons.Default.Check,
-                            contentDescription = "Добавить выбранные (${selectedTrackIds.size})",
+                            contentDescription = stringResource(R.string.add_selected, selectedTrackIds.size),
                         )
                     }
                 }
@@ -109,14 +109,14 @@ fun AddTracksToPlaylistScreen(
                 value = searchQuery,
                 onValueChange = onSearchQueryChange,
                 singleLine = true,
-                placeholder = { Text("Поиск по треку или артисту") },
+                placeholder = { Text(stringResource(R.string.track_search)) },
                 leadingIcon = {
                     Icon(Icons.Default.Search, contentDescription = null)
                 },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { onSearchQueryChange("") }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Очистить")
+                            Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.queue_clear))
                         }
                     }
                 },
@@ -141,7 +141,7 @@ fun AddTracksToPlaylistScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "Треки не найдены",
+                            text = stringResource(R.string.no_results),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }

@@ -10,11 +10,9 @@
     <string name="error_phone_required">Enter phone number</string>
     <string name="error_password_required">Enter password</string>
     <string name="error_password_short">The password must contain at least 6 characters.</string>
-    <string name="auth_error">Authorization error</string>
     <string name="home">Home</string>
     <string name="search">Search</string>
     <string name="library">Library</string>
-    <string name="premium">Premium</string>
     <string name="settings">Settings</string>
     <string name="main_screen_title">Main</string>
     <string name="app_drawer_content_description">Open menu</string>
@@ -54,10 +52,6 @@
     <!-- Settings Screen -->
     <string name="settings_screen_title">Settings</string>
 
-    <string name="account">Account</string>
-    <string name="settings_premium_title">Premium subscription</string>
-    <string name="settings_premium_subtitle">Active until %1$s</string>
-
     <string name="settings_theme_title">Appearance</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
@@ -69,34 +63,6 @@
     <string name="settings_language_english">English</string>
     <string name="settings_language_uzbek">O‘zbekcha</string>
 
-    <string name="settings_audio_quality_title">Audio quality</string>
-    <string name="settings_audio_quality_subtitle">High (Hi-Fi) • Wi-Fi and cellular</string>
-    <string name="settings_equalizer_title">Equalizer and effects</string>
-    <string name="settings_equalizer_subtitle">Preview • Frequency adjustment</string>
-    <string name="settings_playback_title">Playback settings</string>
-    <string name="settings_playback_subtitle">Crossfade • Autoplay</string>
-
-    <string name="settings_downloads_title">Downloads and offline</string>
-    <string name="settings_downloads_subtitle">Download quality • Download folder</string>
-    <string name="settings_storage_title">Storage usage</string>
-    <string name="settings_storage_subtitle">Used %1$s of \%2$s</string>
-    <string name="settings_clear_cache_title">Clear cache</string>
-    <string name="settings_clear_cache_subtitle">Free up %1$s of temporary files</string>
-
-    <string name="settings_privacy_title">Privacy</string>
-    <string name="settings_privacy_subtitle">Public playlists • Listening history</string>
-    <string name="settings_sessions_title">Devices and sessions</string>
-    <string name="settings_sessions_subtitle">Active sessions: %1$d</string>
-    <string name="settings_notifications_title">Notifications</string>
-    <string name="settings_notifications_subtitle">Push notifications • Newsletters</string>
-
-    <string name="settings_connected_devices_title">Connected devices</string>
-    <string name="settings_connected_devices_subtitle">Google Maps • Car audio • Speakers</string>
-
-    <string name="settings_version_support_title">About and support</string>
-    <string name="settings_version_privacy_subtitle">%1$s • Privacy Policy</string>
-    <string name="settings_logout_title">Log Out</string>
-    <string name="settings_logout_subtitle">End the session on this device</string>
     <string name="tab_playlists">Playlists</string>
     <string name="tab_downloaded">Downloaded</string>
     <string name="tab_all">All</string>
@@ -160,8 +126,7 @@
         <item>Newest first</item>
         <item>Duration</item>
     </string-array>
-    <string name="device_guest">Guest</string>
-    <string name="guest_login">Sign in</string>
+    <string name="device_guest">Local profile</string>
     <string name="queue_added">Added to queue</string>
     <string name="playlist_add_error">Could not add track</string>
     <string name="create_playlist_first">Create a playlist in your library first.</string>
@@ -194,4 +159,34 @@
     <string name="scan_auto_note">When files are added or removed</string>
     <string name="scan_now">Refresh</string>
     <string name="scan_running">Scanning for music…</string>
+    <string name="playlist_missing">Filtered out: %1$d. Unavailable: %2$d. Playlist entries kept.</string>
+    <string name="local_start_failed">Unable to open local data.</string>
+    <string name="cleanup_title">Check for missing tracks</string>
+    <string name="cleanup_confirm">Missing entries: %1$d. Remove them from the cache, local playlists and history? Only internal storage is checked. This cannot be undone. Audio files are never deleted.</string>
+    <string name="cleanup_none">No missing entries found</string>
+    <string name="cleanup_done">Removed entries: %1$d</string>
+    <string name="playlist_name">Name</string>
+    <string name="playlist_description">Description (optional)</string>
+    <string name="playlist_cover">Playlist cover</string>
+    <string name="playlist_unavailable">This track is unavailable</string>
+    <string name="history_error">Listening history unavailable. Playback is still available.</string>
+    <string name="move_earlier">Move earlier</string>
+    <string name="move_later">Move later</string>
+    <string name="shuffle_on">On</string>
+    <string name="mode_off">Off</string>
+    <string name="repeat_one">Repeat track</string>
+    <string name="repeat_all">Repeat all</string>
+    <string name="playlist_actions">Playlist actions</string>
+    <string name="playlist_delete">Delete playlist</string>
+    <string name="playlist_load_failed">Could not open playlist</string>
+    <string name="playlist_create_failed">Could not create playlist</string>
+    <string name="playlist_delete_failed">Could not delete playlist</string>
+    <string name="playlist_remove_failed">Could not remove track</string>
+    <string name="library_load_failed">Could not load library</string>
+    <string name="settings_load_failed">Could not load settings</string>
+    <string name="track_search">Search tracks or artists</string>
+    <string name="add_selected">Add selected tracks (%1$d)</string>
+    <string name="playback_failed">Playback failed (code %1$d)</string>
+    <string name="connection_failed">Could not connect to player</string>
+    <string name="format_failed">Unsupported audio format</string>
 </resources>

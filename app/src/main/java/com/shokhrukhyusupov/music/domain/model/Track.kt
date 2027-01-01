@@ -1,5 +1,7 @@
 package com.shokhrukhyusupov.music.domain.model
 
+enum class AudioKind { MUSIC, PODCAST, AUDIOBOOK }
+
 enum class TrackSource { DEVICE, REMOTE, DOWNLOADED }
 
 data class Track(
@@ -15,4 +17,6 @@ data class Track(
     val albumName: String? = null,
     val folder: String = "",
     val added: Long = 0,
+    val generation: Long = 0,
+    val kind: AudioKind = AudioKind.MUSIC,
 )

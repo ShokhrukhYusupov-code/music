@@ -15,7 +15,6 @@ fun SettingsRoute(
     SettingsScreen(
         onDevice = onDevice,
         state = state,
-        onLogoutClick = viewModel::logout,
         onSettingsChange = viewModel::updateSettings
     )
 }

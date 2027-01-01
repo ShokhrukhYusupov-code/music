@@ -7,10 +7,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
-import java.net.URL
+import kotlinx.coroutines.ensureActive
 import javax.inject.Inject
 import javax.inject.Singleton
-import androidx.core.net.toUri
+
 
 @Singleton
 class CoverStorageManager @Inject constructor(
@@ -31,52 +31,37 @@ class CoverStorageManager @Inject constructor(
     suspend fun copyFromUri(playlistId: String, sourceUri: Uri): Result<String> =
         withContext(Dispatchers.IO) {
             runCatching {
+                require(sourceUri.scheme == "content")
                 val destFile = getLocalCoverFile(playlistId)
                 val inputStream = context.contentResolver.openInputStream(sourceUri)
-                    ?: throw IllegalStateException("Не удалось открыть поток для URI: $sourceUri")
+                    ?: throw java.io.IOException("Unreadable cover")
 
-                inputStream.use { input ->
-                    FileOutputStream(destFile).use { output ->
-                        input.copyTo(output)
+                val temp = File.createTempFile("cover", ".tmp", coversDir)
+                try {
+                    inputStream.use { input ->
+                        FileOutputStream(temp).use { output ->
+                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                            var total = 0L
+                            while (true) {
+                                ensureActive()
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                require(total <= 10L * 1024 * 1024) { "Cover exceeds 10 MiB" }
+                                output.write(buffer, 0, count)
+                            }
+                        }
                     }
+                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    android.graphics.BitmapFactory.decodeFile(temp.path, bounds)
+                    require(bounds.outWidth in 1..8192 && bounds.outHeight in 1..8192)
+                    check(temp.renameTo(destFile))
+                    Uri.fromFile(destFile).toString()
+                } finally {
+                    temp.delete()
                 }
-                Uri.fromFile(destFile).toString()
-            }
+            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
         }
-
-    /**
-     * Если сервер вернул удалённый URL (http/https), а локального файла нет
-     * (например, после переустановки приложения), скачивает файл в локальное хранилище.
-     */
-    suspend fun syncFromRemoteIfNeeded(
-        playlistId: String,
-        remoteOrLocalUri: String?,
-    ): String? = withContext(Dispatchers.IO) {
-        if (remoteOrLocalUri.isNullOrBlank()) return@withContext null
-
-        val localFile = getLocalCoverFile(playlistId)
-        val isRemoteUrl = remoteOrLocalUri.startsWith("http://", ignoreCase = true) ||
-                remoteOrLocalUri.startsWith("https://", ignoreCase = true)
-
-        if (isRemoteUrl) {
-            return@withContext runCatching {
-                URL(remoteOrLocalUri).openStream().use { input ->
-                    FileOutputStream(localFile).use { output ->
-                        input.copyTo(output)
-                    }
-                }
-                Uri.fromFile(localFile).toString()
-            }.getOrDefault(remoteOrLocalUri)
-        }
-
-        // Если это локальный путь/URI — проверяем, существует ли файл
-        val filePath = remoteOrLocalUri.toUri().path
-        if (filePath != null && File(filePath).exists()) {
-            remoteOrLocalUri
-        } else {
-            null
-        }
-    }
 
     suspend fun deleteCover(playlistId: String) = withContext(Dispatchers.IO) {
         val file = getLocalCoverFile(playlistId)

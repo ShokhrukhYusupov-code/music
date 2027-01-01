@@ -22,6 +22,16 @@ object AppLanguageManager {
     }
 
     fun readSavedLanguageSync(context: Context): AppLanguage {
+        if (Build.VERSION.SDK_INT >= 33) {
+            val locales = context.getSystemService(LocaleManager::class.java).applicationLocales
+            if (locales.isEmpty) return AppLanguage.SYSTEM
+            return when (locales.get(0)?.language) {
+                "ru" -> AppLanguage.RUSSIAN
+                "en" -> AppLanguage.ENGLISH
+                "uz" -> AppLanguage.UZBEK
+                else -> AppLanguage.SYSTEM
+            }
+        }
         val rawName = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(KEY_LANGUAGE, AppLanguage.SYSTEM.name)
         return runCatching { AppLanguage.valueOf(rawName ?: AppLanguage.SYSTEM.name) }

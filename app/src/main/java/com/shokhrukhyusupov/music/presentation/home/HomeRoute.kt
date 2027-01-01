@@ -13,7 +13,6 @@ import kotlinx.serialization.Serializable
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.res.stringResource
 import com.shokhrukhyusupov.music.R
-import com.shokhrukhyusupov.music.presentation.root.LocalGuest
 import com.shokhrukhyusupov.music.presentation.search.SearchRoute
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -32,19 +31,16 @@ fun HomeRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    val guest = LocalGuest.current
-    if (guest) {
-        val catalog by viewModel.catalog.collectAsStateWithLifecycle()
-        if (!catalog.allowed || catalog.failed || (!catalog.loading && catalog.tracks.isEmpty())) {
-            SearchRoute()
-            return
-        }
-    }
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose { }
     }
-    val title = if (guest) stringResource(R.string.device_guest) else "Шохрух Юсупов"
+    val catalog by viewModel.catalog.collectAsStateWithLifecycle()
+    if (!catalog.allowed || catalog.failed || (!catalog.loading && catalog.tracks.isEmpty())) {
+        SearchRoute()
+        return
+    }
+    val title = stringResource(R.string.device_guest)
     val nav = rememberNavController()
     var filters by rememberSaveable { mutableStateOf(emptyList<String>()) }
     MusicNavHost(nav, HomeList, modifier) {
