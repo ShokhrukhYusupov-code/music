@@ -18,4 +18,12 @@ jobs:
       - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
       - run: python3 scripts/test-publication.py
       - run: bash -n scripts/release.sh && bash -n scripts/verify-release.sh
-      - run: ./gradlew --dependency-verification strict --no-configuration-cache :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :app:bundleRelease
+      - name: Validate Android builds
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/gradle.log"
+          if ! ./gradlew --max-workers=2 --dependency-verification strict --no-configuration-cache :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :app:bundleRelease 2>&1 | tee "$log"; then
+            summary=$(grep -E '^(\* What went wrong:|Execution failed|Could not|Dependency verification|One artifact|Plugin |Exception |e: |>|   >)' "$log" | head -12 | tr '\n' ' ' || true)
+            echo "::error title=Gradle failure::${summary:0:1500}"
+            exit 1
+          fi
