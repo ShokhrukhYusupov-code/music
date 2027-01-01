@@ -14,3 +14,14 @@
 .cxx
 local.properties
 /.idea/deploymentTargetSelector.xml
+
+# Local signing material and exported packages
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
+signing.properties
+/app/release/
+*.apk
+*.aab

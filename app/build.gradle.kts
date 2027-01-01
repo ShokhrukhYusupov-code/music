@@ -26,8 +26,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val signingDir = file(providers.environmentVariable("MUSIC_SIGNING_DIR")
+        .orElse("${System.getProperty("user.home")}/.android/music-release").get())
+    val signingKey = signingDir.resolve("music.p12")
+    val passwordFile = signingDir.resolve("password")
+    val releaseSigning = if (signingKey.isFile && passwordFile.isFile) {
+        signingConfigs.create("musicRelease") {
+            storeFile = signingKey
+            storeType = "PKCS12"
+            keyAlias = "music-release"
+            storePassword = providers.fileContents(layout.file(provider { passwordFile }))
+                .asText.get().trim()
+            keyPassword = storePassword
+        }
+    } else null
+
     buildTypes {
         release {
+            signingConfig = releaseSigning
             optimization {
                 enable = false
             }
