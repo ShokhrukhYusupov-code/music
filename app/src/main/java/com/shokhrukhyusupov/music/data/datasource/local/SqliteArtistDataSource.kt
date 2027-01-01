@@ -2,7 +2,6 @@ package com.shokhrukhyusupov.music.data.datasource.local
 
 import android.content.ContentValues
 import android.database.Cursor
-import android.database.sqlite.SQLiteDatabase
 import com.shokhrukhyusupov.music.data.db.MusicDatabaseHelper
 import com.shokhrukhyusupov.music.domain.model.Artist
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +16,7 @@ class SqliteArtistDataSource @Inject constructor(
         withContext(Dispatchers.IO) {
             runCatching {
                 val db = dbHelper.readableDatabase
-                db.rawQuery("SELECT id, name FROM artists", null).use { cursor ->
+                db.rawQuery("SELECT id, name, avatar_url FROM artists", null).use { cursor ->
                     val artists = mutableListOf<Artist>()
                     while (cursor.moveToNext()) {
                         artists += cursor.toArtist()
@@ -32,7 +31,7 @@ class SqliteArtistDataSource @Inject constructor(
             runCatching {
                 val db = dbHelper.readableDatabase
                 db.rawQuery(
-                    "SELECT id, name FROM artists WHERE id = ? LIMIT 1",
+                    "SELECT id, name, avatar_url FROM artists WHERE id = ? LIMIT 1",
                     arrayOf(id),
                 ).use { cursor ->
                     if (!cursor.moveToFirst()) {
@@ -58,12 +57,7 @@ class SqliteArtistDataSource @Inject constructor(
                             arrayOf(artist.id),
                         )
                         if (updated == 0) {
-                            db.insertWithOnConflict(
-                                "artists",
-                                null,
-                                values,
-                                SQLiteDatabase.CONFLICT_REPLACE,
-                            )
+                            db.insertOrThrow("artists", null, values)
                         }
                     }
                     db.setTransactionSuccessful()
@@ -89,5 +83,6 @@ class SqliteArtistDataSource @Inject constructor(
     private fun Artist.toContentValues(): ContentValues = ContentValues().apply {
         put("id", id)
         put("name", name)
+        put("avatar_url", avatarUrl)
     }
 }

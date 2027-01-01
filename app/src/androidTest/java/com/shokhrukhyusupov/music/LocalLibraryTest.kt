@@ -17,6 +17,9 @@ class LocalLibraryTest {
             db.execSQL("DROP TABLE playlists")
             db.execSQL("DROP TABLE listening")
             db.execSQL("DROP TABLE tracks")
+            db.execSQL("DROP TABLE albums")
+            db.execSQL("DROP TABLE artists")
+            db.execSQL("CREATE TABLE artists(id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL)")
             db.execSQL("""CREATE TABLE tracks(id TEXT PRIMARY KEY, title TEXT NOT NULL,
                 artist_id TEXT NOT NULL, album_id TEXT NOT NULL, duration INTEGER, cover_url TEXT, audio_url TEXT)""")
             db.execSQL("INSERT INTO tracks VALUES ('device:external:1', 'Test', 'a', 'b', 10, NULL, NULL)")

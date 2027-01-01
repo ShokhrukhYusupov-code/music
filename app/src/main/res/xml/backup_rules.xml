@@ -1,3 +1,6 @@
 <full-backup-content>
-    <exclude domain="file" path="datastore/secure_tokens.preferences_pb"/>
+    <!-- Local MediaStore IDs and absolute cover paths cannot be transferred. -->
+    <exclude domain="database" path="."/>
+    <exclude domain="file" path="datastore/"/>
+    <exclude domain="file" path="covers/"/>
 </full-backup-content>

@@ -100,6 +100,7 @@
     <string name="device_music">Qurilmadagi musiqa</string>
     <string name="device_refresh">Qayta skanerlash</string>
     <string name="device_settings">Skanerlash, jildlar va varaqlar</string>
+    <string name="scan_save_failed">Skanerlash sozlamalari saqlanmadi</string>
     <string name="scan_failed">Kutubxona yangilanmadi</string>
     <string name="audio_description">Telefondagi musiqani tinglash uchun audioga ruxsat bering. Fayllar qurilmada qoladi.</string>
     <string name="audio_allow">Ruxsat berish</string>

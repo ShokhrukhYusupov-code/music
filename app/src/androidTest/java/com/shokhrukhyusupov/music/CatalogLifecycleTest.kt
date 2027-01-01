@@ -124,6 +124,19 @@ class CatalogLifecycleTest {
                 scan.cancelAndJoin()
                 assertFalse(device.catalog.value.failed || device.catalog.value.loading)
                 assertEquals(visible, device.scanWith(true, options) { visible })
+                // A burst of superseded scans must never publish a failed state.
+                repeat(50) {
+                    val reading = CompletableDeferred<Unit>()
+                    val stale = launch {
+                        device.scanWith(true, null) {
+                            reading.complete(Unit)
+                            awaitCancellation()
+                        }
+                    }
+                    withTimeout(5000) { reading.await() }
+                    stale.cancelAndJoin()
+                    assertFalse(device.catalog.value.failed || device.catalog.value.loading)
+                }
                 val filtered = visible.copy(tracks = emptyList(), excludedIds = setOf(track.id))
                 assertEquals(filtered, device.scanWith(true, options) { filtered })
                 assertTrue(source.getTrackById(track.id).isSuccess)
@@ -132,6 +145,120 @@ class CatalogLifecycleTest {
         } finally {
             scope.coroutineContext.job.cancelAndJoin()
             file.delete()
+        }
+    }
+
+    @Test fun renameRefreshesParentsAndRetainsAvatarAndPlaylist() = runBlocking {
+        MusicDatabaseHelper(context, null).use { helper ->
+            val artists = SqliteArtistDataSource(helper)
+            val tracks = SqliteTrackDataSource(helper)
+            val lists = SqlitePlaylistDataSource(helper)
+            val artist = Artist("a", "Artist", "content://qa/avatar")
+            artists.saveArtists(listOf(artist)).getOrThrow()
+            tracks.saveTracks(listOf(track)).getOrThrow()
+            lists.createPlaylist("id", "user", "Title", null, null).getOrThrow()
+            lists.addTracksToPlaylist("id", setOf(track.id), "user").getOrThrow()
+            tracks.saveTracks(listOf(track.copy(artistName = "New", albumName = "Changed"))).getOrThrow()
+            assertEquals(artist.copy(name = "New"), artists.getArtistById("a").getOrThrow())
+            assertEquals(listOf(track.id), lists.getPlaylistById("id", "user").getOrThrow().trackIds)
+            helper.readableDatabase.rawQuery("SELECT title FROM albums WHERE id='b'", null).use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Changed", it.getString(0))
+            }
+        }
+    }
+
+    @Test fun versionEightUpgradesWithoutDuplicateIndex() {
+        MusicDatabaseHelper(context, null).use { helper ->
+            val db = helper.writableDatabase
+            db.execSQL("DROP TABLE artists")
+            db.execSQL("CREATE TABLE artists(id TEXT PRIMARY KEY, name TEXT NOT NULL)")
+            db.execSQL("INSERT INTO artists VALUES ('old','Old')")
+            db.execSQL("CREATE INDEX idx_playlist_tracks_playlist ON playlist_tracks(playlist_id)")
+            helper.onUpgrade(db, 8, 9)
+            db.rawQuery("SELECT avatar_url FROM artists WHERE id='old'", null).use {
+                assertTrue(it.moveToFirst())
+                assertTrue(it.isNull(0))
+            }
+            db.rawQuery("SELECT name FROM sqlite_master WHERE name='idx_playlist_tracks_playlist'", null)
+                .use { assertEquals(0, it.count) }
+        }
+    }
+
+    @Test fun failedWriteAndFailedScanAreDistinct() = runBlocking {
+        val app = object : ContextWrapper(context) {
+            override fun checkSelfPermission(permission: String) = PackageManager.PERMISSION_GRANTED
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val file = File(context.cacheDir, "options-${System.nanoTime()}.preferences_pb")
+        val store = PreferenceDataStoreFactory.create(scope = scope) { file }
+        var failWrite = true
+        val prefs = object : androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences> by store {
+            override suspend fun updateData(
+                transform: suspend (t: androidx.datastore.preferences.core.Preferences) -> androidx.datastore.preferences.core.Preferences,
+            ): androidx.datastore.preferences.core.Preferences {
+                if (failWrite) throw java.io.IOException("simulated write error")
+                return store.updateData(transform)
+            }
+        }
+        try {
+            MusicDatabaseHelper(context, null).use { db ->
+                val device = DeviceMusic(app, prefs, SecureStorageImpl(app), SqliteTrackDataSource(db), ListeningStore(db))
+                val options = ScanOptions(automatic = false, minSeconds = 60)
+                val failedWrite = device.scanWith(true, options) { error("unexpected scan") }
+                assertTrue(failedWrite.saveFailed)
+                assertNotEquals(options, failedWrite.options)
+                failWrite = false
+                val failedScan = device.scanWith(true, options) { throw java.io.IOException("simulated read error") }
+                assertTrue(failedScan.failed)
+                assertFalse(failedScan.saveFailed)
+                assertEquals(options, failedScan.options)
+                val ready = device.scanWith(true, null) { DeviceCatalog(allowed = true, options = it) }
+                assertEquals(options, ready.options)
+                assertFalse(ready.failed || ready.saveFailed)
+            }
+        } finally {
+            scope.coroutineContext.job.cancelAndJoin()
+            file.delete()
+        }
+    }
+
+    @Test fun orderedPageWithFiftyThousandLinks() = runBlocking {
+        MusicDatabaseHelper(context, null).use { helper ->
+            val db = helper.writableDatabase
+            val tracks = SqliteTrackDataSource(helper)
+            tracks.saveTracks(List(500) { track.copy(id = "id$it") }).getOrThrow()
+            db.beginTransaction()
+            try {
+                db.compileStatement("INSERT INTO playlist_tracks VALUES (?, ?, ?)").use { stmt ->
+                    repeat(100) { i ->
+                        db.execSQL("INSERT INTO playlists(id, user_id, title) VALUES (?, 'qa', 'Title')", arrayOf("p$i"))
+                        stmt.bindString(1, "p$i")
+                        repeat(500) { j ->
+                            stmt.bindString(2, "id${499 - j}")
+                            stmt.bindLong(3, j.toLong())
+                            stmt.executeInsert()
+                        }
+                    }
+                }
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+            db.rawQuery("""EXPLAIN QUERY PLAN SELECT playlist_id, track_id FROM playlist_tracks
+                INDEXED BY idx_playlist_order WHERE playlist_id IN (?,?) ORDER BY playlist_id, position""",
+                arrayOf("p1", "p2")).use { plans ->
+                while (plans.moveToNext()) assertFalse(plans.getString(3).contains("TEMP B-TREE"))
+            }
+            val start = android.os.SystemClock.elapsedRealtime()
+            val page = SqlitePlaylistDataSource(helper).getPlaylistsForUserPaginated("qa", 100, 0).getOrThrow()
+            android.util.Log.i("MusicQaTiming", "50000 links ms=${android.os.SystemClock.elapsedRealtime() - start}")
+            assertEquals(100, page.size)
+            val expected = List(500) { "id${499 - it}" }
+            page.forEachIndexed { i, playlist ->
+                assertEquals("p${99 - i}", playlist.id)
+                assertEquals(expected, playlist.trackIds)
+            }
         }
     }
 }

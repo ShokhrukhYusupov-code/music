@@ -6,6 +6,12 @@ gate = runpy.run_path(str(Path(__file__).with_name("check-publication.py")))
 
 
 class PublicationTest(unittest.TestCase):
+    def test_signing_files(self):
+        blocked = runpy.run_path(str(Path(__file__).with_name("check-signing-files.py")))["forbidden"]
+        for name in ["a/b.JKS", "a.p12", "release.pfx", "auth.keystore", "signing.properties", "test.key"]:
+            self.assertTrue(blocked(name))
+        self.assertFalse(blocked("app/build.gradle.kts"))
+
     def setUp(self):
         self.branch = dict(commit=dict(sha="abc"), protected=True,
                            protection=dict(required_status_checks=dict(contexts=[gate["CHECK"]])))

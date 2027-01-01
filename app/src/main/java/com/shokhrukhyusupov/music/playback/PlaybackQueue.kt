@@ -94,6 +94,7 @@ class PlaybackQueue @Inject constructor() : Player.Listener {
 
     internal fun replace(items: List<MediaItem>, start: Int, position: Long = 0L, autoplay: Boolean) {
         val p = player ?: return
+        pending.clear()
         p.setMediaItems(items, start, position)
         if (autoplay) {
             p.prepare()
@@ -107,6 +108,7 @@ class PlaybackQueue @Inject constructor() : Player.Listener {
         lookup: ((String) -> TrackUiModel?)? = null,
     ) {
         indexing?.cancel()
+        pending.clear()
         index = null
         resolve = lookup
         onIndexed = indexed
@@ -157,6 +159,7 @@ class PlaybackQueue @Inject constructor() : Player.Listener {
         indexing?.cancel()
         val p = player
         if (p == null || p.currentTimeline.isEmpty) {
+            pending.clear()
             index = null
             mutableState.value = QueueState()
             return
@@ -173,6 +176,7 @@ class PlaybackQueue @Inject constructor() : Player.Listener {
             nextKey = built.lastKey
             publish(p, built)
             onIndexed?.invoke()
+            drain()
         }
     }
 
@@ -204,6 +208,40 @@ class PlaybackQueue @Inject constructor() : Player.Listener {
         return Index(revision, shuffle, keys, positions, entries, ids, order, offsets, next)
     }
 
+    // Keep stable keys while a new timeline is being indexed. Never reuse an old position.
+    private val pending = ArrayDeque<suspend () -> Unit>()
+    private var draining = false
+
+    private fun submit(action: suspend () -> Unit) {
+        if (player?.currentTimeline?.isEmpty != false) return
+        pending.addLast(action)
+        drain()
+    }
+
+    private fun drain() {
+        if (draining || pending.isEmpty()) return
+        draining = true
+        scope.launch {
+            try {
+                while (pending.isNotEmpty()) {
+                    val active = player ?: break
+                    if (validIndex(active) == null) break
+                    pending.removeFirst().invoke()
+                }
+            } finally {
+                draining = false
+            }
+        }
+    }
+
+    private suspend fun <T> calculate(size: Int, operation: () -> T): T =
+        if (size < 128) operation() else withContext(Dispatchers.Default) { operation() }
+
+    fun remove(key: Long) = submit { removeNow(key) }
+    fun play(key: Long) = submit { playNow(key) }
+    fun clear() = submit { clearNow() }
+    fun move(key: Long, target: Long) = submit { moveNow(key, target) }
+
     private fun upcoming(key: Long): QueueEntry? {
         val p = player ?: return null
         val snapshot = validIndex(p) ?: return null
@@ -211,7 +249,7 @@ class PlaybackQueue @Inject constructor() : Player.Listener {
         return snapshot.entries[target].takeIf { target > snapshot.offsets[p.currentMediaItemIndex] }
     }
 
-    fun play(key: Long) {
+    private fun playNow(key: Long) {
         val index = upcoming(key)?.index ?: return
         player?.apply {
             seekToDefaultPosition(index)
@@ -220,12 +258,12 @@ class PlaybackQueue @Inject constructor() : Player.Listener {
         }
     }
 
-    fun remove(key: Long) {
+    private fun removeNow(key: Long) {
         val index = upcoming(key)?.index ?: return
         player?.removeMediaItem(index)
     }
 
-    fun clear() {
+    private suspend fun clearNow() {
         val p = player ?: return
         if (!p.shuffleModeEnabled) {
             val from = p.currentMediaItemIndex + 1
@@ -233,23 +271,28 @@ class PlaybackQueue @Inject constructor() : Player.Listener {
             return
         }
         val snapshot = validIndex(p) ?: return
-        val indices = snapshot.order.drop(snapshot.offsets[p.currentMediaItemIndex] + 1).sortedDescending()
-        if (indices.isEmpty()) return
-        // Delete contiguous spans from the end. Earlier indices stay valid.
-        var end = indices.first()
-        var start = end
-        for (i in indices.drop(1)) {
-            if (i != start - 1) {
-                p.removeMediaItems(start, end + 1)
-                end = i
+        val current = p.currentMediaItemIndex
+        val spans = calculate(snapshot.order.size) {
+            // Walk physical indices backwards, avoiding a sort and per-item mutations.
+            buildList {
+                var end = -1
+                for (i in snapshot.offsets.lastIndex downTo 0) {
+                    if (snapshot.offsets[i] > snapshot.offsets[current]) {
+                        if (end == -1) end = i
+                    } else if (end >= 0) {
+                        add((i + 1)..end)
+                        end = -1
+                    }
+                }
+                if (end >= 0) add(0..end)
             }
-            start = i
         }
-        p.removeMediaItems(start, end + 1)
+        if (player !== p || validIndex(p) !== snapshot || p.currentMediaItemIndex != current) return
+        for (span in spans) p.removeMediaItems(span.first, span.last + 1)
     }
 
     @androidx.annotation.OptIn(UnstableApi::class)
-    fun move(key: Long, target: Long) {
+    private suspend fun moveNow(key: Long, target: Long) {
         val p = player ?: return
         val from = upcoming(key)?.index ?: return
         val to = upcoming(target)?.index ?: return
@@ -257,11 +300,16 @@ class PlaybackQueue @Inject constructor() : Player.Listener {
         if (!p.shuffleModeEnabled) {
             p.moveMediaItem(from, to)
         } else {
-            val order = validIndex(p)?.order?.toMutableList() ?: return
-            val destination = order.indexOf(to)
-            order.remove(from)
-            order.add(destination, from)
-            p.setShuffleOrder(ShuffleOrder.DefaultShuffleOrder(order.toIntArray(), System.nanoTime()))
+            val snapshot = validIndex(p) ?: return
+            val next = calculate(snapshot.order.size) {
+                val order = snapshot.order.toMutableList()
+                order.removeAt(snapshot.offsets[from])
+                order.add(snapshot.offsets[to], from)
+                ShuffleOrder.DefaultShuffleOrder(order.toIntArray(), System.nanoTime())
+            }
+            if (player !== p || validIndex(p) !== snapshot ||
+                upcoming(key) == null || upcoming(target) == null) return
+            p.setShuffleOrder(next)
             refresh()
         }
     }

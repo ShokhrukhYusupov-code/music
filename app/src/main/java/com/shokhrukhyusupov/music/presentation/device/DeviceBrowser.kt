@@ -115,8 +115,11 @@ internal fun DeviceGroupDetail(
         LibraryTab.MIXES -> mixNames[Mix.valueOf(id).ordinal - 1]
         else -> id
     }
-    val tracks = remember(members, unknown) {
-        members.map { TrackUiModel(it, it.artistName ?: unknown) }
+    val tracks by produceState<List<TrackUiModel>>(emptyList(), members, unknown) {
+        val snapshot = members
+        value = withContext(Dispatchers.Default) {
+            snapshot.map { TrackUiModel(it, it.artistName ?: unknown) }
+        }
     }
     val state = model.player.state.collectAsStateWithLifecycle()
     val currentId by remember(state) { derivedStateOf { state.value.currentTrackId } }
@@ -194,13 +197,7 @@ private fun BrowserContent(
             }
         }
     }
-    val rows by produceState<List<Track>>(emptyList(), tracks, query, sort) {
-        val term = query.trim()
-        val order = sort
-        value = withContext(Dispatchers.Default) {
-            searchDeviceTracks(tracks, term, order)
-        }
-    }
+    val rows by rememberDeviceRows(tracks, query, sort)
     val openMenu = rememberTrackMenu()
     val state = model.player.state.collectAsStateWithLifecycle()
     val playback by remember(state) { derivedStateOf { (if (state.value.isPlaying) state.value.currentTrackId else null) to state.value.errorMessage } }
@@ -255,3 +252,9 @@ internal fun searchDeviceTracks(tracks: List<Track>, term: String, order: Int): 
         else -> matches
     }
 }
+
+@Composable
+internal fun rememberDeviceRows(tracks: List<Track>, query: String, sort: Int) =
+    produceState<List<Track>>(emptyList(), tracks, query, sort) {
+        value = withContext(Dispatchers.Default) { searchDeviceTracks(tracks, query.trim(), sort) }
+    }

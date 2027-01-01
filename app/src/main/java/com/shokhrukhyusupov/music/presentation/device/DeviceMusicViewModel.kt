@@ -2,6 +2,10 @@ package com.shokhrukhyusupov.music.presentation.device
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.shokhrukhyusupov.music.data.datasource.local.DeviceMusic
 import com.shokhrukhyusupov.music.domain.model.Track
 import com.shokhrukhyusupov.music.playback.PlaybackController
@@ -25,7 +29,7 @@ class DeviceMusicViewModel @Inject constructor(
     val catalog = music.catalog
     fun refresh(force: Boolean = true) = music.refresh(force)
     suspend fun save(options: com.shokhrukhyusupov.music.domain.model.ScanOptions) =
-        !music.scan(true, options).failed
+        music.scan(true, options).let { !it.failed && !it.saveFailed }
 
     suspend fun previewCleanup(): Set<String> {
         val catalog = music.scan(true)
@@ -49,8 +53,15 @@ class DeviceMusicViewModel @Inject constructor(
         emit(urls.toMap())
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyMap())
 
+    private var selection: Job? = null
+
     fun play(track: Track, queue: List<Track>, unknown: String) {
-        val items = queue.map { TrackUiModel(it, it.artistName ?: unknown) }
-        player.onTrackUiClicked(items.first { it.track.id == track.id }, items)
+        selection?.cancel()
+        selection = viewModelScope.launch {
+            val items = withContext(Dispatchers.Default) {
+                queue.map { TrackUiModel(it, it.artistName ?: unknown) }
+            }
+            player.onTrackUiClicked(TrackUiModel(track, track.artistName ?: unknown), items)
+        }
     }
 }

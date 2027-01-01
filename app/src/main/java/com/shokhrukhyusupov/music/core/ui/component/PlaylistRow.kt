@@ -100,7 +100,7 @@ fun PlaylistRow(
 
         if (onMoreClick != null) IconButton(
             onClick = onMoreClick,
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(48.dp),
         ) {
             Icon(
                 imageVector = Icons.Rounded.MoreVert,

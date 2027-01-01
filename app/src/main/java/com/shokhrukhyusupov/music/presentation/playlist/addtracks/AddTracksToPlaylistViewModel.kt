@@ -7,7 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shokhrukhyusupov.music.domain.repository.ArtistRepository
 import com.shokhrukhyusupov.music.domain.repository.PlaylistRepository
-import com.shokhrukhyusupov.music.domain.repository.TrackRepository
+import com.shokhrukhyusupov.music.data.datasource.local.DeviceCatalog
 import com.shokhrukhyusupov.music.presentation.model.TrackUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -25,13 +25,12 @@ class AddTracksToPlaylistViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val device: com.shokhrukhyusupov.music.data.datasource.local.DeviceMusic,
     private val playlistRepository: PlaylistRepository,
-    private val trackRepository: TrackRepository,
     private val artistRepository: ArtistRepository,
 ) : ViewModel() {
 
     private val playlistId: String = checkNotNull(savedStateHandle["playlistId"])
 
-    private val _uiState = MutableStateFlow(AddTracksToPlaylistUiState(isLoading = true))
+    private val _uiState = MutableStateFlow(AddTracksToPlaylistUiState())
     val uiState: StateFlow<AddTracksToPlaylistUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<AddTracksEvent>(Channel.BUFFERED)
@@ -42,27 +41,32 @@ class AddTracksToPlaylistViewModel @Inject constructor(
     }
 
     fun loadData() {
+        if (_uiState.value.isLoading) return
+        val retry = _uiState.value.loadError != null
+        _uiState.update { it.copy(isLoading = true, loadError = null, errorMessage = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
-            val tracksResult = if (playlistId == FAVORITES_ID) Result.success(device.scan().tracks)
-                else trackRepository.getTracks()
+            val catalog = device.scan(force = retry)
+            val error = catalog.accessError()
+            if (error != null) {
+                _uiState.update { it.copy(isLoading = false, tracks = emptyList(),
+                    selectedTrackIds = emptySet(), loadError = error) }
+                return@launch
+            }
             val playlistResult = playlistRepository.getPlaylistById(playlistId)
             val artistsResult = if (playlistId == FAVORITES_ID) Result.success(emptyList()) else artistRepository.getArtists()
 
             playlistResult.fold(
                 onSuccess = { playlist ->
-                    val artistNames = artistsResult
-                        .getOrDefault(emptyList())
-                        .associate { it.id to it.name }
-
-                    val uiTracks = tracksResult.getOrDefault(emptyList()).map { track ->
-                        TrackUiModel(
-                            track = track,
-                            artistName = track.artistName ?: artistNames[track.artistId]
-                                ?.takeIf { it.isNotBlank() }
-                                ?: track.artistId,
-                        )
+                    val uiTracks = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                        val artistNames = artistsResult.getOrDefault(emptyList()).associate { it.id to it.name }
+                        catalog.tracks.map { track ->
+                            TrackUiModel(
+                                track = track,
+                                artistName = track.artistName ?: artistNames[track.artistId]
+                                    ?.takeIf { it.isNotBlank() } ?: track.artistId,
+                            )
+                        }
                     }
 
                     _uiState.update {
@@ -71,7 +75,7 @@ class AddTracksToPlaylistViewModel @Inject constructor(
                             playlistTrackIds = playlist.trackIds.toSet(),
                             selectedTrackIds = emptySet(),
                             isLoading = false,
-                            errorMessage = if (tracksResult.isFailure) strings[R.string.scan_failed] else null,
+                            errorMessage = null,
                         )
                     }
                 },
@@ -79,7 +83,7 @@ class AddTracksToPlaylistViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = strings[R.string.scan_failed],
+                            loadError = R.string.playlist_load_failed,
                         )
                     }
                 },
@@ -133,4 +137,10 @@ class AddTracksToPlaylistViewModel @Inject constructor(
     sealed interface AddTracksEvent {
         data object Saved : AddTracksEvent
     }
+}
+
+internal fun DeviceCatalog.accessError(): Int? = when {
+    failed -> R.string.scan_failed
+    !allowed -> R.string.scan_access
+    else -> null
 }

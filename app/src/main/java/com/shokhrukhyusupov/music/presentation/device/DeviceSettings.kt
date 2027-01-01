@@ -91,7 +91,7 @@ fun DeviceSettings(model: DeviceMusicViewModel, modifier: Modifier = Modifier, b
                 },
                 actions = {
                     TextButton(
-                        enabled = !saving && (draft != state.options || state.failed),
+                        enabled = !saving && (draft != state.options || state.failed || state.saveFailed),
                         onClick = {
                             saving = true
                             saveScope.launch {
@@ -125,6 +125,7 @@ fun DeviceSettings(model: DeviceMusicViewModel, modifier: Modifier = Modifier, b
                         Icon(Icons.Outlined.LibraryMusic, null, Modifier.size(30.dp))
                         Text(
                             when {
+                                state.saveFailed -> stringResource(R.string.scan_save_failed)
                                 state.failed -> stringResource(R.string.scan_failed)
                                 state.loading -> stringResource(R.string.scan_running)
                                 !state.allowed -> stringResource(R.string.scan_access)

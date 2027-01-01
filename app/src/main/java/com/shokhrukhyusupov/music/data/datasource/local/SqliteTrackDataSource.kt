@@ -110,9 +110,17 @@ class SqliteTrackDataSource(
             "INSERT OR IGNORE INTO artists (id, name) VALUES (?, ?)",
             arrayOf(track.artistId, track.artistName ?: track.artistId),
         )
+        track.artistName?.let { name ->
+            db.execSQL("UPDATE artists SET name = ? WHERE id = ? AND name <> ?",
+                arrayOf(name, track.artistId, name))
+        }
         db.execSQL(
             "INSERT OR IGNORE INTO albums (id, title, artist_id, cover_url) VALUES (?, ?, ?, ?)",
             arrayOf(track.albumId, track.albumName ?: track.albumId, track.artistId, track.coverUrl),
+        )
+        db.execSQL(
+            "UPDATE albums SET title = COALESCE(?, title), artist_id = ?, cover_url = ? WHERE id = ?",
+            arrayOf(track.albumName, track.artistId, track.coverUrl, track.albumId),
         )
     }
 

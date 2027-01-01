@@ -27,6 +27,7 @@ data class DeviceCatalog(
     val allowed: Boolean = false,
     val loading: Boolean = false,
     val failed: Boolean = false,
+    val saveFailed: Boolean = false,
     val tracks: List<Track> = emptyList(),
     val excludedIds: Set<String> = emptySet(),
     val folders: List<String> = emptyList(),
@@ -158,7 +159,17 @@ class DeviceMusic @Inject constructor(
     ): DeviceCatalog = withContext(Dispatchers.IO) {
         lock.withLock {
             try {
-                if (options != null) preferences.edit { it[optionsKey] = Json.encodeToString(options) }
+                if (options != null) {
+                    try {
+                        preferences.edit { it[optionsKey] = Json.encodeToString(options) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        state.update { it.copy(saveFailed = true) }
+                        return@withLock state.value
+                    }
+                    state.update { it.copy(options = options, saveFailed = false) }
+                }
                 val config = options ?: CatalogJson.options(preferences.data.first()[optionsKey])
                 val allowed = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
                 if (observing && (!config.automatic || !allowed)) {

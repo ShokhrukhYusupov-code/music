@@ -32,7 +32,8 @@ class MusicDatabaseHelper(
             """
             CREATE TABLE artists (
                 id TEXT PRIMARY KEY NOT NULL,
-                name TEXT NOT NULL
+                name TEXT NOT NULL,
+                avatar_url TEXT
             )
             """.trimIndent()
         )
@@ -96,7 +97,6 @@ class MusicDatabaseHelper(
         db.execSQL("CREATE INDEX idx_tracks_artist_id ON tracks(artist_id)")
         db.execSQL("CREATE INDEX idx_tracks_album_id ON tracks(album_id)")
         db.execSQL("CREATE INDEX idx_playlists_user_id ON playlists(user_id)")
-        db.execSQL("CREATE INDEX idx_playlist_tracks_playlist ON playlist_tracks(playlist_id)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -143,6 +143,10 @@ class MusicDatabaseHelper(
         if (oldVersion < 6 && newVersion >= 6) addDeviceMetadata(db)
         if (oldVersion < 7 && newVersion >= 7) addKind(db)
         if (oldVersion < 8 && newVersion >= 8) createListening(db)
+        if (oldVersion < 9 && newVersion >= 9) {
+            db.execSQL("ALTER TABLE artists ADD COLUMN avatar_url TEXT")
+            db.execSQL("DROP INDEX IF EXISTS idx_playlist_tracks_playlist")
+        }
     }
 
     private fun createListening(db: SQLiteDatabase) {
@@ -176,6 +180,6 @@ class MusicDatabaseHelper(
 
     companion object {
         const val DATABASE_NAME = "music_app.db"
-        const val DATABASE_VERSION = 8
+        const val DATABASE_VERSION = 9
     }
 }

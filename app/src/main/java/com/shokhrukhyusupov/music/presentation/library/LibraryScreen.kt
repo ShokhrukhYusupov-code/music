@@ -55,11 +55,14 @@ private val ListSpacing = 8.dp
 @Immutable
 class LibraryActions(
     val onPlaylistClick: (String) -> Unit,
+    val playbackErrors: kotlinx.coroutines.flow.Flow<Int>,
+    val onPlayPlaylist: (String) -> Unit,
     val onRetry: () -> Unit,
     val reorderTabs: (List<String>) -> Unit,
     val changeFolder: suspend (LibraryFolder, Boolean) -> Unit,
     val onDeletePlaylist: (String) -> Unit,
     val onShowCreateDialog: (Boolean) -> Unit,
+    val onCoverSelected: (android.net.Uri) -> Unit,
     val onCreatePlaylist: (title: String, description: String?, coverUri: String?) -> Unit,
 )
 
@@ -74,11 +77,14 @@ fun LibraryScreen(
     val actions = remember(viewModel, onPlaylistClick) {
         LibraryActions(
             onPlaylistClick = onPlaylistClick,
+            playbackErrors = viewModel.playbackErrors,
+            onPlayPlaylist = viewModel::playPlaylist,
             onRetry = viewModel::loadPlaylists,
             reorderTabs = viewModel::reorderTabs,
             changeFolder = viewModel::changeFolder,
             onDeletePlaylist = viewModel::deletePlaylist,
             onShowCreateDialog = viewModel::showCreateDialog,
+            onCoverSelected = viewModel::selectCover,
             onCreatePlaylist = viewModel::createPlaylist,
         )
     }
@@ -144,6 +150,11 @@ private fun LibraryScreenContent(
     val library = uiState as? LibraryUiState.Success
     val folders = library?.folders.orEmpty()
     val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(actions) {
+        actions.playbackErrors.collect { error ->
+            android.widget.Toast.makeText(context, error, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
     LaunchedEffect(library?.orderError) {
         if (library?.orderError == true) {
             android.widget.Toast.makeText(context, R.string.folder_error, android.widget.Toast.LENGTH_SHORT).show()
@@ -263,7 +274,7 @@ private fun LibraryOverlays(
             title = playlist.title,
             coverUri = playlist.coverUri,
             onDismiss = onDismissSheet,
-            onPlayClick = { actions.onPlaylistClick(playlist.id) },
+            onPlayClick = { actions.onPlayPlaylist(playlist.id) },
             onDeleteClick = { actions.onDeletePlaylist(playlist.id) },
         )
     }
@@ -271,6 +282,9 @@ private fun LibraryOverlays(
     if (state.isCreateDialogVisible) {
         CreatePlaylistDialog(
             onDismiss = { actions.onShowCreateDialog(false) },
+            onCoverSelected = actions.onCoverSelected,
+            saving = state.creating,
+            failed = state.createFailed,
             onCreate = actions.onCreatePlaylist,
         )
     }
