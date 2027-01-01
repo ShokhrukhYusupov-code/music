@@ -23,6 +23,9 @@ import coil.compose.AsyncImage
 
 @Composable
 fun CreatePlaylistDialog(
+    onCoverSelected: (Uri) -> Unit,
+    saving: Boolean,
+    failed: Boolean,
     onDismiss: () -> Unit,
     onCreate: (title: String, description: String?, coverUri: String?) -> Unit
 ) {
@@ -31,13 +34,16 @@ fun CreatePlaylistDialog(
     var selectedImageUri by rememberSaveable { mutableStateOf<Uri?>(null) }
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
-        selectedImageUri = uri
+        if (uri != null) {
+            onCoverSelected(uri)
+            selectedImageUri = uri
+        }
     }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!saving) onDismiss() },
         title = { Text(stringResource(R.string.create_playlist)) },
         text = {
             Column(
@@ -47,12 +53,13 @@ fun CreatePlaylistDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                if (failed) Text(stringResource(R.string.playlist_create_failed), color = MaterialTheme.colorScheme.error)
                 Box(
                     modifier = Modifier
                         .size(100.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable { imagePickerLauncher.launch("image/*") },
+                        .clickable(enabled = !saving) { imagePickerLauncher.launch(arrayOf("image/*")) },
                     contentAlignment = Alignment.Center
                 ) {
                     if (selectedImageUri != null) {
@@ -80,6 +87,7 @@ fun CreatePlaylistDialog(
                 }
 
                 OutlinedTextField(
+                    enabled = !saving,
                     value = title,
                     onValueChange = { title = it },
                     label = { Text(stringResource(R.string.playlist_name)) },
@@ -87,6 +95,7 @@ fun CreatePlaylistDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
+                    enabled = !saving,
                     value = description,
                     onValueChange = { description = it },
                     label = { Text(stringResource(R.string.playlist_description)) },
@@ -105,13 +114,13 @@ fun CreatePlaylistDialog(
                         )
                     }
                 },
-                enabled = title.isNotBlank()
+                enabled = !saving && title.isNotBlank()
             ) {
                 Text(stringResource(R.string.create_playlist))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(enabled = !saving, onClick = onDismiss) {
                 Text(stringResource(android.R.string.cancel))
             }
         }

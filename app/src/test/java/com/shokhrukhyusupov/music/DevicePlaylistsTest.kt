@@ -7,6 +7,8 @@ import com.shokhrukhyusupov.music.presentation.library.LibraryTab
 import com.shokhrukhyusupov.music.presentation.library.devicePlaylists
 import org.junit.Assert.*
 import org.junit.Test
+import com.shokhrukhyusupov.music.domain.model.Listening
+import com.shokhrukhyusupov.music.domain.model.mix
 
 class DevicePlaylistsTest {
     private val song = Track("1", "Song", "a", "album", 1000, null,
@@ -35,5 +37,20 @@ class DevicePlaylistsTest {
         val selected = listOf(LibraryTab.ARTISTS.name, LibraryTab.DOWNLOADED.name)
         val result = devicePlaylists(tracks, emptyMap(), selected, emptySet(), "Unknown", emptyList(), "Downloads")
         assertEquals(groups(LibraryTab.ARTISTS) + groups(LibraryTab.DOWNLOADED), result)
+    }
+
+    @Test fun summaryMatchesSortedDetailsWithTiesAndMoreThanFiftySongs() {
+        val songs = List(160) { song.copy(id = "$it", coverUrl = "cover$it", added = (it % 9).toLong()) }
+        val history = songs.take(130).mapIndexed { i, track ->
+            track.id to Listening(i % 10, (i % 7).toLong(), i % 2 == 0)
+        }.toMap()
+        val groups = devicePlaylists(songs, history, listOf("MIXES"), emptySet(), "?",
+            Mix.entries.drop(1).map { it.name }, "Downloads")
+        assertEquals(Mix.entries.size - 1, groups.size)
+        for (group in groups) {
+            val details = songs.mix(Mix.valueOf(group.id), history, System.currentTimeMillis())
+            assertEquals(details.size, group.count)
+            assertEquals(details.firstOrNull()?.coverUrl, group.cover)
+        }
     }
 }

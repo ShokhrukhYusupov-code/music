@@ -1,6 +1,5 @@
 package com.shokhrukhyusupov.music.presentation.home
 
-import kotlinx.coroutines.flow.distinctUntilChangedBy
 import com.shokhrukhyusupov.music.R
 import com.shokhrukhyusupov.music.data.repository.LibraryFolderStore
 import com.shokhrukhyusupov.music.domain.model.LibraryFolder
@@ -47,7 +46,9 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             device.scan()
             device.catalog.distinctUntilChangedBy { it.tracks }.collect { snapshot ->
-                val items = snapshot.tracks.map { TrackUiModel(it, it.artistName.orEmpty()) }
+                val items = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    snapshot.tracks.map { TrackUiModel(it, it.artistName.orEmpty()) }
+                }
                 _uiState.update { it.copy(tracks = items, isLoading = false) }
             }
         }

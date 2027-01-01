@@ -9,5 +9,6 @@ data class AddTracksToPlaylistUiState(
     val searchQuery: String = "",
     val isLoading: Boolean = false,
     val isAdding: Boolean = false,
+    val loadError: Int? = null,
     val errorMessage: String? = null,
 )

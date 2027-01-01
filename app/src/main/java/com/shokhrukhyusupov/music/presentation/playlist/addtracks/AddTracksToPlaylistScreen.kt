@@ -31,7 +31,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.shokhrukhyusupov.music.core.ui.component.AppScaffold
@@ -46,6 +45,8 @@ fun AddTracksToPlaylistScreen(
     selectedTrackIds: Set<String>,
     searchQuery: String,
     isLoading: Boolean,
+    loadError: Int?,
+    onRetry: () -> Unit,
     isAdding: Boolean,
     snackbarHostState: SnackbarHostState,
     onBackClick: () -> Unit,
@@ -55,17 +56,15 @@ fun AddTracksToPlaylistScreen(
     modifier: Modifier = Modifier,
 ) {
     val openMenu = rememberTrackMenu(allowAdd = false)
-    val filteredTracks = remember(tracks, searchQuery) {
+    val filteredTracks = androidx.compose.runtime.produceState(tracks, tracks, searchQuery) {
         val query = searchQuery.trim()
-        if (query.isEmpty()) {
-            tracks
-        } else {
+        value = if (query.isEmpty()) tracks else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             tracks.filter { item ->
                 item.track.title.contains(query, ignoreCase = true) ||
-                        item.artistName.contains(query, ignoreCase = true)
+                    item.artistName.contains(query, ignoreCase = true)
             }
         }
-    }
+    }.value
 
     AppScaffold(
         modifier = modifier.fillMaxSize().navigationBarsPadding().imePadding(),
@@ -134,6 +133,13 @@ fun AddTracksToPlaylistScreen(
                         CircularProgressIndicator()
                     }
                 }
+
+                loadError != null -> com.shokhrukhyusupov.music.core.ui.component.EmptyState(
+                    message = stringResource(loadError),
+                    actionLabel = stringResource(R.string.library_retry),
+                    onAction = onRetry,
+                    modifier = Modifier.fillMaxSize(),
+                )
 
                 filteredTracks.isEmpty() -> {
                     Box(

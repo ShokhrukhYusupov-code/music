@@ -102,6 +102,7 @@
     <string name="device_music">Музыка устройства</string>
     <string name="device_refresh">Сканировать заново</string>
     <string name="device_settings">Сканирование, папки и вкладки</string>
+    <string name="scan_save_failed">Не удалось сохранить настройки сканирования</string>
     <string name="scan_failed">Не удалось обновить медиатеку</string>
     <string name="audio_description">Разрешите доступ к аудио, чтобы слушать музыку с телефона. Файлы останутся на устройстве.</string>
     <string name="audio_allow">Разрешить доступ</string>

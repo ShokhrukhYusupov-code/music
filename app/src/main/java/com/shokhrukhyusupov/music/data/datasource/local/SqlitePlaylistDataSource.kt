@@ -44,29 +44,28 @@ class SqlitePlaylistDataSource(
     ): Result<List<Playlist>> = withContext(Dispatchers.IO) {
         runCatching {
             require(limit >= 0 && offset >= 0)
-            // Page the parents before joining, otherwise LIMIT can truncate a playlist.
-            val sql = """
-                SELECT p.*, t.track_id
-                FROM (
-                    SELECT rowid AS sequence, id, user_id, title, description, cover_uri
-                    FROM playlists WHERE user_id = ? ORDER BY rowid DESC LIMIT ? OFFSET ?
-                ) AS p
-                LEFT JOIN playlist_tracks AS t ON t.playlist_id = p.id
-                ORDER BY p.sequence DESC, t.position ASC
-            """.trimIndent()
-            dbHelper.readableDatabase.rawQuery(sql, arrayOf(userId, limit.toString(), offset.toString())).use { cursor ->
-                val playlists = mutableListOf<Playlist>()
-                val id = cursor.getColumnIndexOrThrow("id")
-                val track = cursor.getColumnIndexOrThrow("track_id")
-                var ids = mutableListOf<String>()
-                while (cursor.moveToNext()) {
-                    if (playlists.lastOrNull()?.id != cursor.getString(id)) {
-                        ids = mutableListOf()
-                        playlists.add(cursor.toPlaylist(ids))
-                    }
-                    if (!cursor.isNull(track)) ids.add(cursor.getString(track))
+            // Read the page and its ordered links from the same snapshot. Keep below
+            // the parameter limit on older SQLite builds without sorting a joined result.
+            dbHelper.readableDatabase.transaction(exclusive = false) {
+                val parents = rawQuery(
+                    "SELECT id, user_id, title, description, cover_uri FROM playlists " +
+                        "WHERE user_id = ? ORDER BY rowid DESC LIMIT ? OFFSET ?",
+                    arrayOf(userId, limit.toString(), offset.toString()),
+                ).use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.toPlaylist(emptyList())) }
                 }
-                playlists
+                val links = parents.associate { it.id to mutableListOf<String>() }
+                links.keys.chunked(500).forEach { keys ->
+                    val params = keys.joinToString(",") { "?" }
+                    rawQuery(
+                        "SELECT playlist_id, track_id FROM playlist_tracks INDEXED BY idx_playlist_order " +
+                            "WHERE playlist_id IN ($params) ORDER BY playlist_id, position",
+                        keys.toTypedArray(),
+                    ).use { cursor ->
+                        while (cursor.moveToNext()) links.getValue(cursor.getString(0)).add(cursor.getString(1))
+                    }
+                }
+                parents.map { it.copy(trackIds = links.getValue(it.id)) }
             }
         }
     }

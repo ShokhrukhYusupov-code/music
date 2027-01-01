@@ -39,6 +39,8 @@ fun AddTracksToPlaylistRoute(
         selectedTrackIds = uiState.selectedTrackIds,
         searchQuery = uiState.searchQuery,
         isLoading = uiState.isLoading,
+        loadError = uiState.loadError,
+        onRetry = viewModel::loadData,
         isAdding = uiState.isAdding,
         snackbarHostState = snackbarHostState,
         onBackClick = onBackClick,

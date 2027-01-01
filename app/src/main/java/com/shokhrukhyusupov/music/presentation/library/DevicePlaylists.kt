@@ -29,18 +29,63 @@ internal class DevicePlaylistIndex(
             }
         }
 
-    fun project(history: Map<String, Listening>, mixNames: List<String>, includeMixes: Boolean)
-        : Pair<List<DevicePlaylist>, Int> {
-        val mixes = if (!includeMixes || tracks.isEmpty()) emptyList() else {
-            groupTracks(LibraryTab.MIXES, tracks, history, unknown, System.currentTimeMillis())
-                .map { (id, songs) ->
-                    DevicePlaylist(LibraryTab.MIXES, id, mixNames[Mix.valueOf(id).ordinal - 1],
-                        songs.size, songs.firstOrNull()?.coverUrl)
-                }
-        }
+    private val latest = tracks.maxByOrNull { it.added }
+
+    // Only details need a sorted list. For a row we need the count and first cover.
+    fun project(
+        history: Map<String, Listening>,
+        mixNames: List<String>,
+        includeMixes: Boolean,
+    ): Pair<List<DevicePlaylist>, Int> {
+        val mixes = if (includeMixes && tracks.isNotEmpty()) summaries(history, mixNames) else emptyList()
         return LibraryTab.entries.flatMap { if (it == LibraryTab.MIXES) mixes else fixed[it].orEmpty() } to
             tracks.count { history[it.id]?.favorite == true }
     }
+
+    private fun summaries(history: Map<String, Listening>, names: List<String>): List<DevicePlaylist> {
+        val cutoff = System.currentTimeMillis() - 30L * 86400000
+        var played = 0
+        var never = 0
+        var forgotten = 0
+        var recent: Track? = null
+        var frequent: Track? = null
+        var firstForgotten: Track? = null
+        var firstNever: Track? = null
+        var last = Long.MIN_VALUE
+        var plays = 0
+        for (track in tracks) {
+            val entry = history[track.id]
+            if (entry != null && entry.plays > 0) {
+                played++
+                if (recent == null || entry.last > last) {
+                    recent = track
+                    last = entry.last
+                }
+                if (entry.plays > plays) {
+                    frequent = track
+                    plays = entry.plays
+                }
+            } else if ((entry?.plays ?: 0) == 0) {
+                never++
+                if (firstNever == null) firstNever = track
+            }
+            if ((entry?.last ?: 0L) in 1L..cutoff) {
+                forgotten++
+                if (firstForgotten == null) firstForgotten = track
+            }
+        }
+        fun row(mix: Mix, count: Int, first: Track?) = DevicePlaylist(
+            LibraryTab.MIXES, mix.name, names[mix.ordinal - 1], count, first?.coverUrl,
+        )
+        return listOf(
+            row(Mix.ADDED, minOf(50, tracks.size), latest),
+            row(Mix.RECENT, minOf(50, played), recent),
+            row(Mix.FREQUENT, minOf(50, played), frequent),
+            row(Mix.FORGOTTEN, forgotten, firstForgotten),
+            row(Mix.NEVER, never, firstNever),
+        )
+    }
+
 }
 
 internal fun List<DevicePlaylist>.visibleGroups(filters: List<String>, hidden: Set<String>) =

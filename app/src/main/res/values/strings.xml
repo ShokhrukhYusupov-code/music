@@ -100,6 +100,7 @@
     <string name="device_music">Device music</string>
     <string name="device_refresh">Rescan</string>
     <string name="device_settings">Scanning, folders and tabs</string>
+    <string name="scan_save_failed">Could not save scan settings</string>
     <string name="scan_failed">Could not update library</string>
     <string name="audio_description">Allow audio access to play music from your phone. Files stay on this device.</string>
     <string name="audio_allow">Allow access</string>

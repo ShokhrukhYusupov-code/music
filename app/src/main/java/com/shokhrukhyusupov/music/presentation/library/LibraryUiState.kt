@@ -11,6 +11,8 @@ sealed interface LibraryUiState {
         val folders: List<LibraryFolder>,
         val order: List<String>,
         val orderError: Boolean = false,
+        val creating: Boolean = false,
+        val createFailed: Boolean = false,
         val isCreateDialogVisible: Boolean = false,
     ) : LibraryUiState
 

@@ -1,8 +1,14 @@
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="file" path="datastore/secure_tokens.preferences_pb"/>
+        <!-- Local MediaStore IDs and absolute cover paths cannot be transferred. -->
+        <exclude domain="database" path="."/>
+        <exclude domain="file" path="datastore/"/>
+        <exclude domain="file" path="covers/"/>
     </cloud-backup>
     <device-transfer>
-        <exclude domain="file" path="datastore/secure_tokens.preferences_pb"/>
+        <!-- Local MediaStore IDs and absolute cover paths cannot be transferred. -->
+        <exclude domain="database" path="."/>
+        <exclude domain="file" path="datastore/"/>
+        <exclude domain="file" path="covers/"/>
     </device-transfer>
 </data-extraction-rules>
