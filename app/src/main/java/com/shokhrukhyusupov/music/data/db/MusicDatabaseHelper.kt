@@ -8,7 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper
 class MusicDatabaseHelper(
     context: Context,
     name: String? = DATABASE_NAME,
-) : SQLiteOpenHelper(context, name, null, DATABASE_VERSION) {
+) : SQLiteOpenHelper(context, name, null, DATABASE_VERSION), java.io.Closeable {
 
     private val historyChanges = kotlinx.coroutines.flow.MutableStateFlow(0L)
     internal val historyRevision: kotlinx.coroutines.flow.StateFlow<Long> = historyChanges
