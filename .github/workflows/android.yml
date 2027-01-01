@@ -37,7 +37,16 @@ jobs:
           for module in androidx.compose.foundation:foundation androidx.compose.ui:ui androidx.compose.material3:material3; do
             ./gradlew --no-configuration-cache --dependency-verification strict :app:dependencyInsight --dependency "$module" --configuration debugRuntimeClasspath
           done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-test-apks
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
   device:
+    needs: check
     name: Android device tests API ${{ matrix.api }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -49,12 +58,10 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v5
+      - uses: actions/download-artifact@v4
         with:
-          distribution: temurin
-          java-version: '25'
-      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
-      - run: ./gradlew --max-workers=2 --dependency-verification strict --no-configuration-cache -PisolatedTests=true :app:assembleDebug :app:assembleDebugAndroidTest
+          name: android-test-apks
+          path: app/build/outputs/apk
       - name: Run instrumented tests
         run: |
           sudo chown "$USER" /dev/kvm

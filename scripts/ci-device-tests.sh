@@ -24,8 +24,9 @@ for attempt in {1..120}; do
     sleep 2
 done
 [[ $("$adb" shell getprop sys.boot_completed | tr -d '\r') == 1 ]]
+[[ $("$adb" shell getprop ro.build.version.sdk | tr -d '\r') == "$api" ]]
 "$adb" shell input keyevent 82
 "$adb" install app/build/outputs/apk/debug/app-debug.apk
 "$adb" install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-"$adb" shell am instrument -w com.example.music.qa.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.log"
+"$adb" shell am instrument -w com.example.music.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.log"
 grep -Eq '^OK \([1-9][0-9]* tests?\)' "$RUNNER_TEMP/instrumentation.log"

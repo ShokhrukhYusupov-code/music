@@ -3,6 +3,7 @@ package com.shokhrukhyusupov.music
 import android.graphics.Bitmap
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.platform.testTag
 import com.shokhrukhyusupov.music.core.ui.component.track.TrackRow
 import java.io.File
@@ -32,19 +33,26 @@ import org.junit.Test
 class PlayerLayoutTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun controlsReachableAtSmallHeightWithLargeFont() {
+    @Test fun controlsReachableAtSmallHeightWithLargeFont() = checkPlayer(320, 300)
+    @Test fun landscapePlayer() = checkPlayer(640, 320)
+    @Test fun tabletPlayer() = checkPlayer(800, 960)
+
+    private fun checkPlayer(width: Int, height: Int) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val row = TrackUiModel(Track("x", "Long track title", "a", "b", 12345, null), "Artist")
         compose.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.5f)) {
-                AppTheme {
-                    Box(Modifier.size(320.dp, 300.dp)) {
-                        PlayerScreen(
-                            state = PlayerUiState(currentTrack = row, durationMs = 12345),
-                            snackbarHostState = remember { SnackbarHostState() },
-                            onBackClick = {}, onQueue = {}, onTogglePlayPause = {}, onPreviousClick = {},
-                            onNextClick = {}, onSeekTo = {}, onToggleShuffle = {}, onCycleRepeat = {},
-                        )
+            BoxWithConstraints {
+                val scale = minOf(constraints.maxWidth.toFloat() / width, constraints.maxHeight.toFloat() / height)
+                CompositionLocalProvider(LocalDensity provides Density(scale, 1.5f)) {
+                    AppTheme {
+                        Box(Modifier.size(width.dp, height.dp)) {
+                            PlayerScreen(
+                                state = PlayerUiState(currentTrack = row, durationMs = 12345),
+                                snackbarHostState = remember { SnackbarHostState() },
+                                onBackClick = {}, onQueue = {}, onTogglePlayPause = {}, onPreviousClick = {},
+                                onNextClick = {}, onSeekTo = {}, onToggleShuffle = {}, onCycleRepeat = {},
+                            )
+                        }
                     }
                 }
             }

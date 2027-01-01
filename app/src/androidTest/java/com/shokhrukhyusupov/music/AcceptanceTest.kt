@@ -14,6 +14,8 @@ import com.shokhrukhyusupov.music.data.datasource.local.DataStoreSettingsDataSou
 import com.shokhrukhyusupov.music.data.storage.CoverStorageManager
 import com.shokhrukhyusupov.music.domain.model.AppLanguage
 import com.shokhrukhyusupov.music.presentation.library.component.CreatePlaylistDialog
+import com.shokhrukhyusupov.music.presentation.settings.SettingsScreen
+import com.shokhrukhyusupov.music.presentation.settings.SettingsUiState
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
@@ -24,6 +26,15 @@ import java.io.File
 class AcceptanceTest {
     @get:Rule val compose = createComposeRule()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test fun localSettingsOpenWithoutAccount() {
+        compose.setContent {
+            AppTheme { SettingsScreen(SettingsUiState(isSettingsLoading = false), {}, {}) }
+        }
+        compose.onNodeWithText(context.getString(R.string.settings_screen_title)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.settings_theme_title)).performClick()
+        compose.onNodeWithText(context.getString(R.string.settings_theme_dark)).assertIsDisplayed()
+    }
 
     @Test fun draftRestoresAndBusyButtonRejectsRepeat() {
         val restore = StateRestorationTester(compose)
