@@ -97,3 +97,9 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
+
+tasks.register<Sync>("stageSecurityDependencies") {
+    from(configurations.named("releaseRuntimeClasspath"))
+    into(layout.buildDirectory.dir("security/runtime"))
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+}
