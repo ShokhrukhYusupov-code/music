@@ -1,0 +1,29 @@
+build:
+  maxIssues: 2147483647
+config:
+  validation: true
+  warningsAsErrors: true
+
+potential-bugs:
+  active: true
+  EqualsWithHashCodeExist: { active: true }
+  InvalidRange: { active: true }
+  IteratorHasNextCallsNextMethod: { active: true }
+  IteratorNotThrowingNoSuchElementException: { active: true }
+  UnreachableCode: { active: true }
+empty-blocks:
+  active: true
+  EmptyCatchBlock: { active: true }
+exceptions:
+  active: true
+  SwallowedException: { active: true }
+  TooGenericExceptionCaught: { active: true }
+coroutines:
+  active: true
+  GlobalCoroutineUsage: { active: true }
+  SleepInsteadOfDelay: { active: true }
+  SuspendFunWithFlowReturnType: { active: true }
+style:
+  active: true
+  UnusedPrivateMember: { active: true }
+  UnusedPrivateProperty: { active: true }

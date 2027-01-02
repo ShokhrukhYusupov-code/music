@@ -20,7 +20,6 @@ import androidx.navigation.toRoute
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import com.shokhrukhyusupov.music.presentation.device.DeviceGroupDetail
-import com.shokhrukhyusupov.music.R
 import com.shokhrukhyusupov.music.domain.model.LibraryFolder
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -41,6 +40,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shokhrukhyusupov.music.R
 import com.shokhrukhyusupov.music.core.ui.component.AppScaffold
 import com.shokhrukhyusupov.music.core.ui.component.PlaylistActionsBottomSheet
 import com.shokhrukhyusupov.music.presentation.library.component.CreatePlaylistDialog
